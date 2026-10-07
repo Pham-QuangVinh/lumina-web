@@ -1,6 +1,6 @@
-import { handle } from './routes/apiRoutes';
-import { requestTransaction } from './models/database';
-import { config } from './config/runtime';
+import { handle } from './routes/apiRoutes.js';
+import { requestTransaction } from './models/database.js';
+import { config } from './config/runtime.js';
 import { randomUUID } from 'node:crypto';
 export async function dispatch(request: Request, trustedIp: string) {
   const id = randomUUID();
