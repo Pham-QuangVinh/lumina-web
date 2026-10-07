@@ -1,6 +1,6 @@
 // Vercel Node.js function. No listen(), migration, seeding, or local-file writes.
 import { ipAddress } from '@vercel/functions';
-import { dispatch } from '../backend/src/app';
+import { dispatch } from '../backend/src/app.js';
 export default {
   async fetch(request: Request) {
     const url=new URL(request.url);
