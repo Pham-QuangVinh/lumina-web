@@ -1,4 +1,4 @@
-import 'dotenv/config';
+﻿import 'dotenv/config';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 export const config = {
@@ -53,3 +53,4 @@ export const env = {
     }
   }
 };
+

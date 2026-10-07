@@ -1,9 +1,9 @@
-import { pathToFileURL } from 'node:url';
-import { transaction, run, one, all, pool } from '../models/database';
-import { ensureSeed, permissionNames, defaults } from './demoSeedService';
-import { hashPassword } from '../middleware/security';
-import { config } from '../config/runtime';
-import { migrate } from '../models/migrate';
+﻿import { pathToFileURL } from 'node:url';
+import { transaction, run, one, all, pool } from '../models/database.js';
+import { ensureSeed, permissionNames, defaults } from './demoSeedService.js';
+import { hashPassword } from '../middleware/security.js';
+import { config } from '../config/runtime.js';
+import { migrate } from '../models/migrate.js';
 import { z } from 'zod';
 export async function initialize() {
   await transaction(async()=> {
@@ -32,3 +32,4 @@ export async function initialize() {
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   migrate().then(initialize).then(()=>pool.end()).catch(async error=>{console.error('Initialization failed',error.message);await pool.end();process.exitCode=1;});
 }
+

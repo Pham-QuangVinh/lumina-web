@@ -1,12 +1,12 @@
-import { createServer } from 'node:http';
+﻿import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { config } from './config/runtime';
-import { dispatch } from './app';
-import { pool, requestTransaction } from './models/database';
-import { migrate } from './models/migrate';
-import { initialize } from './services/initializeService';
+import { config } from './config/runtime.js';
+import { dispatch } from './app.js';
+import { pool, requestTransaction } from './models/database.js';
+import { migrate } from './models/migrate.js';
+import { initialize } from './services/initializeService.js';
 const dist=path.resolve('frontend/dist');
 const origin=new URL(config.origin);
 const mime:Record<string,string>={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2'};
@@ -34,7 +34,7 @@ export function createAppServer() {
         requestHeaders.set('x-lumina-client-ip',ip);
         // Streaming input size cap includes chunked/multipart requests.
         let size=0;const chunks:Buffer[]=[];
-        for await(const chunk of req) {size+=chunk.length;if(size>3*1024*1024){res.writeHead(413,{'Content-Type':'application/json'});res.end('{"error":"Tệp quá lớn."}');return;}chunks.push(chunk);}
+        for await(const chunk of req) {size+=chunk.length;if(size>3*1024*1024){res.writeHead(413,{'Content-Type':'application/json'});res.end('{"error":"Tá»‡p quÃ¡ lá»›n."}');return;}chunks.push(chunk);}
         const request=new Request(new URL(req.url || '/',config.origin),{method:req.method,headers:requestHeaders,...(!['GET','HEAD'].includes(req.method || '')?{body:Buffer.concat(chunks)}:{})});
         const response=await dispatch(request,ip);
         res.statusCode=response.status;
@@ -55,7 +55,7 @@ export function createAppServer() {
     } catch(error:any) {
       console.error('Request failed',{name:error.name,code:error.code});
       if(!res.headersSent)res.writeHead(500,{'Content-Type':'application/json'});
-      res.end('{"error":"Internal Server Error. Vui lòng thử lại."}');
+      res.end('{"error":"Internal Server Error. Vui lÃ²ng thá»­ láº¡i."}');
     }
   });
 }
@@ -70,3 +70,4 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
     });
   } catch(error:any){console.error('Startup failed:',error.message);await pool.end();process.exitCode=1;}
 }
+

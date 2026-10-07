@@ -1,7 +1,7 @@
-// Optional one-way import from an existing local D1/SQLite application database.
+﻿// Optional one-way import from an existing local D1/SQLite application database.
 import { DatabaseSync } from 'node:sqlite';
-import { pool, transaction, all, run } from '../src/models/database';
-import { migrate } from '../src/models/migrate';
+import { pool, transaction, all, run } from '../src/models/database.js';
+import { migrate } from '../src/models/migrate.js';
 const filename=process.argv[2];
 if(!filename)throw new Error('Usage: npm run db:import -- /path/to/application.sqlite');
 const sqlite=new DatabaseSync(filename,{readOnly:true});
@@ -31,3 +31,4 @@ try {
   console.log('Import complete. Sessions/reset tokens were intentionally not imported. Copy uploads separately.');
 } catch(e:any) {console.error('Import failed:',e.message);process.exitCode=1;}
 finally {sqlite.close();await pool.end();}
+

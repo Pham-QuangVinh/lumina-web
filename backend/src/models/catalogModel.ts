@@ -1,5 +1,5 @@
-// Database access for catalog. Inputs are validated by services; values use bound parameters.
-import { one, all, run, stmt } from './database';
+﻿// Database access for catalog. Inputs are validated by services; values use bound parameters.
+import { one, all, run, stmt } from './database.js';
 export const listEntityQuery1 = (...args: any[]) => all(`SELECT u.id,u.name,u.username,u.email,u.phone,u.employee_id,u.status,u.last_login,r.name role,e.name employee FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id LEFT JOIN employees e ON e.id=u.employee_id ORDER BY u.id DESC`, ...args);
 export const listEntityQuery2 = (part0: any, ...args: any[]) => all(`SELECT p.*,c.name category,s.name supplier,COALESCE(SUM(i.quantity),0) stock FROM products p LEFT JOIN categories c ON c.id=p.category_id LEFT JOIN suppliers s ON s.id=p.supplier_id LEFT JOIN product_variants v ON v.product_id=p.id LEFT JOIN inventory i ON i.variant_id=v.id ${part0} GROUP BY p.id,c.name,s.name ORDER BY p.id DESC`, ...args);
 export const listEntityQuery3 = (...args: any[]) => all(`SELECT c.*,COUNT(o.id) total_orders,COALESCE(SUM(CASE WHEN o.status='Completed' THEN o.total ELSE 0 END),0) total_spending FROM customers c LEFT JOIN orders o ON o.customer_id=c.id GROUP BY c.id ORDER BY c.id DESC`, ...args);
@@ -20,4 +20,5 @@ export const mutateEntityQuery9 = (...args: any[]) => stmt('DELETE FROM sessions
 export const variantsQuery1 = (...args: any[]) => one('SELECT id FROM products WHERE id=?', ...args);
 export const variantsQuery2 = (...args: any[]) => stmt('INSERT INTO product_variants(product_id,sku,size,color) VALUES(?,?,?,?)', ...args);
 export const variantsQuery3 = (...args: any[]) => stmt('INSERT INTO inventory(variant_id,quantity) SELECT id,? FROM product_variants WHERE sku=?', ...args);
-export const variantsQuery4 = (...args: any[]) => stmt("INSERT INTO inventory_transactions(variant_id,action,quantity,employee_id,note) SELECT id,'Stock In',?,?,'Khởi tạo biến thể' FROM product_variants WHERE sku=?", ...args);
+export const variantsQuery4 = (...args: any[]) => stmt("INSERT INTO inventory_transactions(variant_id,action,quantity,employee_id,note) SELECT id,'Stock In',?,?,'Khá»Ÿi táº¡o biáº¿n thá»ƒ' FROM product_variants WHERE sku=?", ...args);
+

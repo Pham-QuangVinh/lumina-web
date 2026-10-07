@@ -1,12 +1,12 @@
-// Database access for auth. Inputs are validated by services; values use bound parameters.
-import { one, all, run, stmt } from './database';
+﻿// Database access for auth. Inputs are validated by services; values use bound parameters.
+import { one, all, run, stmt } from './database.js';
 export const authQuery1 = (...args: any[]) => one('SELECT * FROM users WHERE lower(email)=lower(?) OR lower(username)=lower(?)', ...args);
 export const authQuery2 = (...args: any[]) => run('UPDATE users SET failed_attempts=failed_attempts+1,locked_until=CASE WHEN failed_attempts>=4 THEN ? ELSE locked_until END WHERE id=?', ...args);
 export const authQuery3 = (...args: any[]) => run('UPDATE users SET failed_attempts=0,locked_until=0,last_login=CURRENT_TIMESTAMP WHERE id=?', ...args);
 export const authQuery4 = (...args: any[]) => one('SELECT id FROM users WHERE lower(email)=? OR lower(username)=lower(?)', ...args);
 export const authQuery5 = (...args: any[]) => run('INSERT INTO users(name,username,email,phone,password_hash,status) VALUES(?,?,?,?,?,?)', ...args);
 export const authQuery6 = (...args: any[]) => run('INSERT INTO user_roles(user_id,role_id) VALUES(?,3)', ...args);
-export const authQuery7 = (...args: any[]) => run("INSERT INTO notifications(title,message,audience) VALUES('Tài khoản mới chờ duyệt',?,'Admin')", ...args);
+export const authQuery7 = (...args: any[]) => run("INSERT INTO notifications(title,message,audience) VALUES('TÃ i khoáº£n má»›i chá» duyá»‡t',?,'Admin')", ...args);
 export const authQuery8 = (...args: any[]) => one('SELECT id FROM users WHERE lower(email)=lower(?)', ...args);
 export const authQuery9 = (...args: any[]) => run('INSERT INTO password_reset_tokens(token_hash,user_id,expires_at) VALUES(?,?,?)', ...args);
 export const authQuery10 = (...args: any[]) => one('SELECT * FROM password_reset_tokens WHERE token_hash=? AND used=0 AND expires_at>?', ...args);
@@ -19,3 +19,4 @@ export const authQuery16 = (...args: any[]) => stmt('UPDATE users SET password_h
 export const authQuery17 = (...args: any[]) => stmt('DELETE FROM sessions WHERE user_id=? AND token_hash<>?', ...args);
 
 export const upgradePasswordHash = (hash:string,id:number) => run('UPDATE users SET password_hash=? WHERE id=?',hash,id);
+

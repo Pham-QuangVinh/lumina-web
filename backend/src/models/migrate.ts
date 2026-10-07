@@ -1,9 +1,9 @@
-import { readdir, readFile } from 'node:fs/promises';
+﻿import { readdir, readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { pool, transaction, all, run } from './database';
+import { pool, transaction, all, run } from './database.js';
 import { pathToFileURL } from 'node:url';
 export async function migrate() {
-  const {config} = await import('../config/runtime');
+  const {config} = await import('../config/runtime.js');
   await pool.query(`CREATE SCHEMA IF NOT EXISTS "${config.schema}"`);
   await transaction(async()=> {
     await run('CREATE TABLE IF NOT EXISTS schema_migrations(name text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())');
@@ -21,3 +21,4 @@ export async function migrate() {
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   migrate().then(()=>pool.end()).catch(async error=>{console.error('Migration failed',error.message);await pool.end();process.exitCode=1;});
 }
+

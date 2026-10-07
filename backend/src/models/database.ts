@@ -1,7 +1,7 @@
-import { Pool, types, type PoolClient } from 'pg';
+﻿import { Pool, types, type PoolClient } from 'pg';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { readFileSync } from 'node:fs';
-import { config } from '../config/runtime';
+import { config } from '../config/runtime.js';
 // Counts, monetary values and epoch milliseconds fit the application's limits.
 types.setTypeParser(20, Number);
 types.setTypeParser(1700, Number);
@@ -72,7 +72,7 @@ export async function requestTransaction(req:Request, fn:()=>Promise<Response>) 
   // Throttle first: its transaction commits even if input validation rejects the action.
   const action = req.method === 'POST' ? new URL(req.url).pathname.match(/^\/api\/auth\/(login|register|forgot|reset)$/)?.[1] : undefined;
   if(action) {
-    const { throttle, ip, AppError } = await import('../middleware/security');
+    const { throttle, ip, AppError } = await import('../middleware/security.js');
     try { await throttle((action === 'login' ? 'login-ip' : action) + ':' + ip(req), action === 'login' ? 15 : 8); }
     catch(error) { if(error instanceof AppError) return new Response(JSON.stringify({error:error.message}),{status:error.status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}}); throw error; }
   }
@@ -85,3 +85,4 @@ export async function requestTransaction(req:Request, fn:()=>Promise<Response>) 
     },!['GET','HEAD'].includes(req.method));
   } catch(error) {if(error instanceof Response)return error;throw error;}
 }
+

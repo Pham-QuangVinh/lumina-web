@@ -1,6 +1,6 @@
-// Run locally with the admin DATABASE_URL after db:seed; never run on each request.
-import {pool,transaction,all,run} from '../src/models/database';
-import {config} from '../src/config/runtime';
+﻿// Run locally with the admin DATABASE_URL after db:seed; never run on each request.
+import {pool,transaction,all,run} from '../src/models/database.js';
+import {config} from '../src/config/runtime.js';
 const role='lumina_app';
 try {
   await transaction(async()=> {
@@ -33,3 +33,4 @@ try {
   console.log('Runtime role ready. Set Vercel DATABASE_URL username to lumina_app.<project-ref> and use its password.');
 } catch(error:any) {console.error('Runtime role setup failed',{name:error.name,code:error.code});process.exitCode=1;}
 finally {await pool.end();}
+
