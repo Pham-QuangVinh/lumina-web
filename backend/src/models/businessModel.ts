@@ -13,12 +13,12 @@ export const createOrderQuery3 = (...args: any[]) => stmt('INSERT INTO orders(co
 export const createOrderQuery4 = (...args: any[]) => stmt('UPDATE inventory SET quantity=quantity-?,updated_at=CURRENT_TIMESTAMP WHERE variant_id=?', ...args);
 export const createOrderQuery5 = (...args: any[]) => stmt('INSERT INTO order_items(order_id,variant_id,quantity,price) SELECT id,?,?,? FROM orders WHERE code=?', ...args);
 export const createOrderQuery6 = (...args: any[]) => stmt("INSERT INTO inventory_transactions(variant_id,action,quantity,employee_id,note) VALUES(?,'Stock Out',?,?,?)", ...args);
-export const createOrderQuery7 = (...args: any[]) => stmt("INSERT INTO notifications(title,message,audience) VALUES('ÄÆ¡n hÃ ng má»›i',?,'Employee')", ...args);
+export const createOrderQuery7 = (...args: any[]) => stmt("INSERT INTO notifications(title,message,audience) VALUES('Đơn hàng mới',?,'Employee')", ...args);
 export const createOrderQuery8 = (...args: any[]) => one('SELECT id FROM orders WHERE code=?', ...args);
 export const updateOrderQuery1 = (...args: any[]) => one('SELECT * FROM orders WHERE id=?', ...args);
 export const updateOrderQuery2 = (...args: any[]) => stmt("INSERT INTO inventory_transactions(variant_id,action,quantity,employee_id,note) SELECT oi.variant_id,'Stock In',oi.quantity,?,? FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE o.id=? AND o.status=? AND o.revision=?", ...args);
 export const updateOrderQuery3 = (...args: any[]) => stmt('UPDATE inventory SET quantity=quantity+COALESCE((SELECT SUM(oi.quantity) FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE oi.variant_id=inventory.variant_id AND o.id=? AND o.status=? AND o.revision=?),0),updated_at=CURRENT_TIMESTAMP WHERE variant_id IN(SELECT variant_id FROM order_items WHERE order_id=?)', ...args);
-export const updateOrderQuery4 = (...args: any[]) => stmt("INSERT INTO notifications(title,message,audience) SELECT 'ÄÆ¡n hÃ ng Ä‘Ã£ há»§y',?,'Employee' FROM orders WHERE id=? AND status=? AND revision=?", ...args);
+export const updateOrderQuery4 = (...args: any[]) => stmt("INSERT INTO notifications(title,message,audience) SELECT 'Đơn hàng đã hủy',?,'Employee' FROM orders WHERE id=? AND status=? AND revision=?", ...args);
 export const updateOrderQuery5 = (...args: any[]) => stmt('UPDATE orders SET status=?,payment=?,payment_method=?,revision=revision+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status=? AND revision=?', ...args);
 export const dashboardQuery1 = (...args: any[]) => one("SELECT COUNT(*) n FROM products WHERE status='Active'", ...args);
 export const dashboardQuery2 = (...args: any[]) => all("SELECT c.name,COUNT(p.id) value FROM categories c LEFT JOIN products p ON p.category_id=c.id AND p.status='Active' GROUP BY c.id", ...args);

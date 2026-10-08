@@ -20,5 +20,5 @@ export const mutateEntityQuery9 = (...args: any[]) => stmt('DELETE FROM sessions
 export const variantsQuery1 = (...args: any[]) => one('SELECT id FROM products WHERE id=?', ...args);
 export const variantsQuery2 = (...args: any[]) => stmt('INSERT INTO product_variants(product_id,sku,size,color) VALUES(?,?,?,?)', ...args);
 export const variantsQuery3 = (...args: any[]) => stmt('INSERT INTO inventory(variant_id,quantity) SELECT id,? FROM product_variants WHERE sku=?', ...args);
-export const variantsQuery4 = (...args: any[]) => stmt("INSERT INTO inventory_transactions(variant_id,action,quantity,employee_id,note) SELECT id,'Stock In',?,?,'Khá»Ÿi táº¡o biáº¿n thá»ƒ' FROM product_variants WHERE sku=?", ...args);
+export const variantsQuery4 = (...args: any[]) => stmt("INSERT INTO inventory_transactions(variant_id,action,quantity,employee_id,note) SELECT id,'Stock In',?,?,'Khởi tạo biến thể' FROM product_variants WHERE sku=?", ...args);
 

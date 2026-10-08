@@ -17,19 +17,19 @@ export async function handle(req: Request) {
         const path = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean);
         const [resource, arg, extra] = path;
         if(path.length>3) throw new AppError(404,'Page Not Found');
-        if((Object.hasOwn(entities,resource) || resource==='orders') && arg && (!/^[1-9][0-9]*$/.test(arg) || !Number.isSafeInteger(Number(arg)) || Number(arg)>2147483647)) throw new AppError(400,'ID khÃ´ng há»£p lá»‡.');
-        if(resource==='media' && arg && !/^[a-f0-9]{64}\.(png|jpg)$/.test(arg)) throw new AppError(404,'KhÃ´ng tÃ¬m tháº¥y tá»‡p.');
+        if((Object.hasOwn(entities,resource) || resource==='orders') && arg && (!/^[1-9][0-9]*$/.test(arg) || !Number.isSafeInteger(Number(arg)) || Number(arg)>2147483647)) throw new AppError(400,'ID không hợp lệ.');
+        if(resource==='media' && arg && !/^[a-f0-9]{64}\.(png|jpg)$/.test(arg)) throw new AppError(404,'Không tìm thấy tệp.');
         const user = await currentUser(req);
         const method = req.method;
         const write = !['GET', 'HEAD'].includes(method);
         if (write && Number(req.headers.get('content-length') || 0) > 3 * 1024 * 1024)
-            throw new AppError(413, 'Tá»‡p quÃ¡ lá»›n.');
+            throw new AppError(413, 'Tệp quá lớn.');
         if (resource === 'auth' && method === 'POST') {
             const result = await auth(req, arg, await req.json(), user);
             return response(result.body, 200, result.cookie);
         }
         if (!user && resource !== 'bootstrap')
-            throw new AppError(401, 'Vui lÃ²ng Ä‘Äƒng nháº­p.');
+            throw new AppError(401, 'Vui lòng đăng nhập.');
         if (write)
             csrf(req, user);
         if (resource === 'bootstrap' && method === 'GET')
@@ -51,13 +51,13 @@ export async function handle(req: Request) {
         if (resource === 'media' && arg && method === 'GET') {
             const obj = await env.BUCKET.get('uploads/' + arg);
             if (!obj)
-                throw new AppError(404, 'KhÃ´ng tÃ¬m tháº¥y tá»‡p.');
+                throw new AppError(404, 'Không tìm thấy tệp.');
             return new Response(obj.body, { headers: { ...securityHeaders, 'Content-Type': obj.httpMetadata?.contentType || 'application/octet-stream' } });
         }
         if (resource === 'upload' && method === 'POST') {
             const form = await req.formData(), file = form.get('file');
             if (!(file instanceof File) || file.size > 2 * 1024 * 1024 || file.size === 0)
-                throw new AppError(422, 'áº¢nh pháº£i nhá» hÆ¡n 2 MB.');
+                throw new AppError(422, 'Ảnh phải nhỏ hơn 2 MB.');
             const bytes = new Uint8Array(await file.arrayBuffer());
             let type = '';
             if (bytes.length >= 45 && bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71 && String.fromCharCode(...bytes.slice(-8, -4)) === 'IEND') {
@@ -68,7 +68,7 @@ export async function handle(req: Request) {
             if (bytes.length > 20 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255 && bytes[bytes.length - 2] === 255 && bytes[bytes.length - 1] === 217)
                 type = 'image/jpeg';
             if (!type || type !== file.type)
-                throw new AppError(422, 'Chá»‰ cháº¥p nháº­n PNG/JPEG há»£p lá»‡.');
+                throw new AppError(422, 'Chỉ chấp nhận PNG/JPEG hợp lệ.');
             const key = random() + '.' + (type === 'image/png' ? 'png' : 'jpg');
             // Decode and re-encode: reject malformed images, strip metadata and trailing payloads.
             let safeBytes: Uint8Array;
@@ -78,7 +78,7 @@ export async function handle(req: Request) {
                 if ((type === 'image/png' && metadata.format !== 'png') || (type === 'image/jpeg' && metadata.format !== 'jpeg')) throw new Error('Invalid image');
                 safeBytes = new Uint8Array(await (type === 'image/png' ? image.png() : image.jpeg()).toBuffer());
                 if(safeBytes.length > 2*1024*1024) throw new Error('Image too large');
-            } catch { throw new AppError(422,'áº¢nh PNG/JPEG bá»‹ lá»—i hoáº·c quÃ¡ lá»›n.'); }
+            } catch { throw new AppError(422,'Ảnh PNG/JPEG bị lỗi hoặc quá lớn.'); }
             await env.BUCKET.put('uploads/' + key, safeBytes, { httpMetadata: { contentType: type } });
             return response({ url: '/api/media/' + key });
         }
@@ -86,7 +86,7 @@ export async function handle(req: Request) {
             const entity = resource as Entity;
             const id = arg ? Number(arg) : undefined;
             if (arg && !Number.isInteger(id))
-                throw new AppError(400, 'ID khÃ´ng há»£p lá»‡.');
+                throw new AppError(400, 'ID không hợp lệ.');
             if (extra === 'variants' && method === 'POST' && entity === 'products')
                 return response(await variants(req, id!, user, await req.json()));
             if (extra === 'read' && method === 'POST' && entity === 'notifications') {
@@ -129,7 +129,7 @@ export async function handle(req: Request) {
                 const permissionRows = await systemModel.handleQuery8();
             const allowed = permissionRows.filter((p:any)=>!adminPermissions.includes(p.name) && (d.role_id !== 3 || ['product.view','notification.view'].includes(p.name))).map((p:any)=>p.id);
                 if (d.permission_ids.some((id: number) => !allowed.includes(id)))
-                    throw new AppError(422, 'Quyá»n khÃ´ng tá»“n táº¡i.');
+                    throw new AppError(422, 'Quyền không tồn tại.');
                 await db().batch([systemModel.handleQuery9(d.role_id), ...Array.from(new Set<number>(d.permission_ids)).map(id => systemModel.handleQuery10(d.role_id, id))]);
                 await audit(req, user.id, 'CHANGE_PERMISSION', 'role:' + d.role_id);
                 return response({ ok: true });
@@ -166,19 +166,19 @@ export async function handle(req: Request) {
     catch (e: any) {
         if (e instanceof AppError)
             return response({ error: e.message }, e.status);
-        if(e instanceof SyntaxError) return response({error:'JSON khÃ´ng há»£p lá»‡.'},400);
-        if(e?.code === '42P01' || e?.code === '3F000') return response({error:'Database chÆ°a Ä‘Æ°á»£c khá»Ÿi táº¡o. Cháº¡y migration trÆ°á»›c khi sá»­ dá»¥ng.'},503);
-        if(['22P02','22003','22007'].includes(e?.code)) return response({error:'GiÃ¡ trá»‹ dá»¯ liá»‡u khÃ´ng há»£p lá»‡.'},400);
+        if(e instanceof SyntaxError) return response({error:'JSON không hợp lệ.'},400);
+        if(e?.code === '42P01' || e?.code === '3F000') return response({error:'Database chưa được khởi tạo. Chạy migration trước khi sử dụng.'},503);
+        if(['22P02','22003','22007'].includes(e?.code)) return response({error:'Giá trị dữ liệu không hợp lệ.'},400);
         const message = String(e?.message || '');
         if (e?.code === '23505' || /UNIQUE constraint/i.test(message))
-            return response({ error: 'Dá»¯ liá»‡u bá»‹ trÃ¹ng. Kiá»ƒm tra email, username, SKU hoáº·c biáº¿n thá»ƒ.' }, 409);
+            return response({ error: 'Dữ liệu bị trùng. Kiểm tra email, username, SKU hoặc biến thể.' }, 409);
         if (e?.code === '23503' || /FOREIGN KEY constraint/i.test(message))
-            return response({ error: 'Dá»¯ liá»‡u Ä‘ang Ä‘Æ°á»£c liÃªn káº¿t. HÃ£y vÃ´ hiá»‡u hÃ³a thay vÃ¬ xÃ³a, hoáº·c kiá»ƒm tra báº£n ghi tham chiáº¿u.' }, 409);
+            return response({ error: 'Dữ liệu đang được liên kết. Hãy vô hiệu hóa thay vì xóa, hoặc kiểm tra bản ghi tham chiếu.' }, 409);
         if (e?.code === '23514' || /CHECK constraint/i.test(message))
-            return response({ error: 'KhÃ´ng Ä‘á»§ tá»“n kho hoáº·c sá»‘ lÆ°á»£ng khÃ´ng há»£p lá»‡. Thao tÃ¡c Ä‘Ã£ Ä‘Æ°á»£c hoÃ n tÃ¡c.' }, 409);
+            return response({ error: 'Không đủ tồn kho hoặc số lượng không hợp lệ. Thao tác đã được hoàn tác.' }, 409);
         if(process.env.NODE_ENV==='test')console.error(e.stack);
         console.error('LUMINA request failed', { name: e?.name, code: e?.code });
-        return response({ error: 'Internal Server Error. Vui lÃ²ng thá»­ láº¡i.' }, 500);
+        return response({ error: 'Internal Server Error. Vui lòng thử lại.' }, 500);
     }
 }
 

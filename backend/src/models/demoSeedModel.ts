@@ -17,6 +17,6 @@ export const seedQuery13 = (...args: any[]) => stmt('INSERT OR IGNORE INTO custo
 export const seedQuery14 = (...args: any[]) => stmt('INSERT OR IGNORE INTO orders(id,code,customer_id,total,payment_method,payment,status,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?)', ...args);
 export const seedQuery15 = (...args: any[]) => stmt('INSERT OR IGNORE INTO order_items(id,order_id,variant_id,quantity,price) VALUES(?,?,?,?,?)', ...args);
 export const seedQuery16 = (...args: any[]) => stmt('INSERT OR IGNORE INTO notifications(id,title,message,audience) VALUES(?,?,?,?)', ...args);
-export const seedQuery17 = (...args: any[]) => stmt("INSERT INTO activity_logs(user_id,action,resource,ip) VALUES(1,'SYSTEM_SEED','Khá»Ÿi táº¡o dá»¯ liá»‡u demo','system')", ...args);
+export const seedQuery17 = (...args: any[]) => stmt("INSERT INTO activity_logs(user_id,action,resource,ip) VALUES(1,'SYSTEM_SEED','Khởi tạo dữ liệu demo','system')", ...args);
 export const seedQuery18 = (...args: any[]) => stmt("INSERT OR IGNORE INTO settings(key,value) VALUES('seeded','1')", ...args);
 

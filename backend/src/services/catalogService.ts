@@ -18,7 +18,7 @@ export async function listEntity(entity: Entity, user: any) { authorize(user, vi
     return catalogModel.listEntityQuery3(); if (entity === 'notifications')
     return catalogModel.listEntityQuery4(user.id, user.role, user.role); return catalogModel.listEntityQuery5(entity); }
 export async function detailEntity(entity: Entity, id: number, user: any) { const row = (await listEntity(entity, user)).find((r: any) => r.id === id); if (!row)
-    throw new AppError(404, 'KhÃ´ng tÃ¬m tháº¥y dá»¯ liá»‡u.'); if (entity === 'products') {
+    throw new AppError(404, 'Không tìm thấy dữ liệu.'); if (entity === 'products') {
     row.variants = await catalogModel.detailEntityQuery1(id);
     if (user.role === 'Guest')
         row.variants = row.variants.map((v: any) => ({ id: v.id, sku: v.sku, size: v.size, color: v.color }));
@@ -28,11 +28,11 @@ export async function detailEntity(entity: Entity, id: number, user: any) { cons
 export async function mutateEntity(req: Request, entity: Entity, id: number | undefined, user: any, data: any, method: string) {
     authorize(user, entity === 'products' ? 'product.' + (method === 'DELETE' ? 'delete' : id ? 'edit' : 'create') : managePermission[entity]);
     if (id && !await catalogModel.mutateEntityQuery1(entity, id))
-        throw new AppError(404, 'KhÃ´ng tÃ¬m tháº¥y dá»¯ liá»‡u.');
+        throw new AppError(404, 'Không tìm thấy dữ liệu.');
     if (method === 'DELETE') {
         if (entity === 'employees' || entity === 'users') {
             if (entity === 'users' && id === user.id)
-                throw new AppError(400, 'KhÃ´ng thá»ƒ vÃ´ hiá»‡u hÃ³a chÃ­nh mÃ¬nh.');
+                throw new AppError(400, 'Không thể vô hiệu hóa chính mình.');
             await catalogModel.mutateEntityQuery2(entity, entity === 'users' ? 'Disabled' : 'Inactive', id);
             if (entity === 'users')
                 await catalogModel.mutateEntityQuery3(id);
@@ -47,16 +47,16 @@ export async function mutateEntity(req: Request, entity: Entity, id: number | un
     if (entity === 'users') {
         role = parse(z.enum(['Admin', 'Employee', 'Guest']), data.role);
         if (id === user.id && (role !== 'Admin' || data.status !== 'Active'))
-            throw new AppError(400, 'KhÃ´ng thá»ƒ háº¡ quyá»n hoáº·c khÃ³a tÃ i khoáº£n cá»§a chÃ­nh mÃ¬nh.');
+            throw new AppError(400, 'Không thể hủy quyền hoặc khóa tài khoản của chính mình.');
         if (data.password)
             hash = await hashPassword(parse(password, data.password));
         else if (!id)
-            throw new AppError(422, 'TÃ i khoáº£n má»›i cáº§n máº­t kháº©u.');
+            throw new AppError(422, 'Tài khoản mới cần mật khẩu.');
     }
     const clean = entityData(entity, data);
     const keys = Object.keys(clean);
     if (entity === 'products' && Number(clean.cost) > Number(clean.price))
-        throw new AppError(422, 'GiÃ¡ vá»‘n khÃ´ng thá»ƒ lá»›n hÆ¡n giÃ¡ bÃ¡n.');
+        throw new AppError(422, 'Giá vốn không thể lớn hơn giá bán.');
     if (hash) {
         clean.password_hash = hash;
         keys.push('password_hash');
@@ -70,11 +70,11 @@ export async function mutateEntity(req: Request, entity: Entity, id: number | un
     }
     if (entity === 'users') {
         await db().batch([catalogModel.mutateEntityQuery7(recordId), catalogModel.mutateEntityQuery8(recordId, role), catalogModel.mutateEntityQuery9(recordId)]);
-        await audit(req, user.id, 'CHANGE_ROLE', 'users:' + recordId + ' â†’ ' + role);
+        await audit(req, user.id, 'CHANGE_ROLE', 'users:' + recordId + ' → ' + role);
     }
     await audit(req, user.id, (id ? 'UPDATE_' : 'CREATE_') + entity.toUpperCase(), entity + ':' + recordId);
     return { id: recordId, ok: true };
 }
 export async function variants(req: Request, id: number, user: any, data: any) { authorize(user, 'product.edit'); if (!await catalogModel.variantsQuery1(id))
-    throw new AppError(404, 'KhÃ´ng tÃ¬m tháº¥y sáº£n pháº©m.'); const d = parse(z.object({ size: z.string().min(1).max(20), color: z.string().min(1).max(30), sku: z.string().min(1).max(80), quantity: z.coerce.number().int().min(0).max(100000) }), data); await db().batch([catalogModel.variantsQuery2(id, d.sku, d.size, d.color), catalogModel.variantsQuery3(d.quantity, d.sku), catalogModel.variantsQuery4(d.quantity, user.id, d.sku)]); await audit(req, user.id, 'CREATE_VARIANT', 'products:' + id); return { ok: true }; }
+    throw new AppError(404, 'Không tìm thấy sản phẩm.'); const d = parse(z.object({ size: z.string().min(1).max(20), color: z.string().min(1).max(30), sku: z.string().min(1).max(80), quantity: z.coerce.number().int().min(0).max(100000) }), data); await db().batch([catalogModel.variantsQuery2(id, d.sku, d.size, d.color), catalogModel.variantsQuery3(d.quantity, d.sku), catalogModel.variantsQuery4(d.quantity, user.id, d.sku)]); await audit(req, user.id, 'CREATE_VARIANT', 'products:' + id); return { ok: true }; }
 

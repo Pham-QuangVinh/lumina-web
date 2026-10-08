@@ -6,7 +6,7 @@ export const authQuery3 = (...args: any[]) => run('UPDATE users SET failed_attem
 export const authQuery4 = (...args: any[]) => one('SELECT id FROM users WHERE lower(email)=? OR lower(username)=lower(?)', ...args);
 export const authQuery5 = (...args: any[]) => run('INSERT INTO users(name,username,email,phone,password_hash,status) VALUES(?,?,?,?,?,?)', ...args);
 export const authQuery6 = (...args: any[]) => run('INSERT INTO user_roles(user_id,role_id) VALUES(?,3)', ...args);
-export const authQuery7 = (...args: any[]) => run("INSERT INTO notifications(title,message,audience) VALUES('TÃ i khoáº£n má»›i chá» duyá»‡t',?,'Admin')", ...args);
+export const authQuery7 = (...args: any[]) => run("INSERT INTO notifications(title,message,audience) VALUES('Tài khoản mới chờ duyệt',?,'Admin')", ...args);
 export const authQuery8 = (...args: any[]) => one('SELECT id FROM users WHERE lower(email)=lower(?)', ...args);
 export const authQuery9 = (...args: any[]) => run('INSERT INTO password_reset_tokens(token_hash,user_id,expires_at) VALUES(?,?,?)', ...args);
 export const authQuery10 = (...args: any[]) => one('SELECT * FROM password_reset_tokens WHERE token_hash=? AND used=0 AND expires_at>?', ...args);
