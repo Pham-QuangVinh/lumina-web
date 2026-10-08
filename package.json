@@ -14,6 +14,8 @@
     "start": "node --env-file=.env --import tsx backend/src/server.ts",
     "db:migrate": "node --env-file=.env --import tsx backend/scripts/migrate.ts",
     "db:seed": "node --env-file=.env --import tsx backend/scripts/seed.ts",
+    "db:seed:fashion": "node --env-file=.env --import tsx backend/scripts/seed-fashion-demo.ts",
+    "test:seed:fashion": "node --import tsx tests/fashion-demo.ts",
     "db:import": "node --env-file=.env --import tsx backend/scripts/import-sqlite.ts",
     "test:integration": "node --import tsx tests/integration.ts",
     "test:production": "node --import tsx tests/production.ts",
