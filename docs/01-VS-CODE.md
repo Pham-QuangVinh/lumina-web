@@ -45,7 +45,7 @@ PORT=3000
 DEMO_MODE=false
 ```
 
-`APP_ORIGIN` là URL bạn mở bằng trình duyệt, có scheme và port, không có dấu `/` cuối. Vite chuyển `/api` đến Node tại port 3000; bạn chỉ mở frontend ở port 5173.
+`APP_ORIGIN` là URL chuẩn của ứng dụng, có scheme và port, không có dấu `/` cuối; URL này cũng được dùng trong email đặt lại mật khẩu. Vite chuyển `/api` đến Node tại port 3000. Khi chạy local với `APP_ORIGIN` là địa chỉ loopback, backend nhận hostname và port thực tế từ request của trình duyệt, kể cả khi Vite tự chuyển sang port khác.
 
 ## 4. Chạy hai terminal
 
@@ -63,7 +63,7 @@ npm run dev
 
 Mở **http://localhost:5173** và đăng nhập `admin` hoặc email trong `INIT_ADMIN_EMAIL`, với mật khẩu bạn đã điền vào `INIT_ADMIN_PASSWORD` khi seed. Không có mật khẩu Admin mặc định dùng chung. Nút demo chỉ hiện khi bạn chủ động bật `DEMO_MODE=true` trên database test riêng.
 
-Nếu muốn dùng `http://127.0.0.1:5173`, đổi `APP_ORIGIN` tương ứng, khởi động lại backend rồi mở đúng URL đó. Trộn `localhost` với `127.0.0.1` có thể gây lỗi CSRF/cookie.
+Bạn cũng có thể mở `http://127.0.0.1:5173` mà không phải đổi `APP_ORIGIN`. Cả `localhost` và `127.0.0.1` đều hỗ trợ đăng nhập và lưu dữ liệu ở local. Cookie đăng nhập thuộc từng hostname, nên khi chuyển sang hostname kia bạn cần đăng nhập riêng. Production vẫn dùng đúng domain trong `APP_ORIGIN`.
 
 ## 5. Build thử
 
@@ -77,7 +77,7 @@ Frontend build ra `frontend/dist`. Để thử Node phục vụ bản build tạ
 npm start
 ```
 
-Mở http://localhost:3000. Khi quay lại Vite dev, đổi origin về port 5173.
+Mở http://localhost:3000 hoặc http://127.0.0.1:3000. Khi quay lại Vite dev, đặt URL chuẩn về port Vite để link đặt lại mật khẩu mở đúng frontend.
 
 ## Sửa phần nào ở đâu?
 

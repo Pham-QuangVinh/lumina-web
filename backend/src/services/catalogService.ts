@@ -19,9 +19,9 @@ export async function listEntity(entity: Entity, user: any) { authorize(user, vi
     return catalogModel.listEntityQuery4(user.id, user.role, user.role); return catalogModel.listEntityQuery5(entity); }
 export async function detailEntity(entity: Entity, id: number, user: any) { const row = (await listEntity(entity, user)).find((r: any) => r.id === id); if (!row)
     throw new AppError(404, 'Không tìm thấy dữ liệu.'); if (entity === 'products') {
-    row.variants = await catalogModel.detailEntityQuery1(id);
+    row.variants = (await catalogModel.detailEntityQuery1(id)).map((v: any) => ({ ...v, available: v.quantity > 0 }));
     if (user.role === 'Guest')
-        row.variants = row.variants.map((v: any) => ({ id: v.id, sku: v.sku, size: v.size, color: v.color }));
+        row.variants = row.variants.map((v: any) => ({ id: v.id, sku: v.sku, size: v.size, color: v.color, available: v.available }));
 } if (entity === 'customers')
     row.orders = await catalogModel.detailEntityQuery2(id); if (entity === 'suppliers')
     row.products = await catalogModel.detailEntityQuery3(id); return row; }

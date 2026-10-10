@@ -4,6 +4,7 @@ process.env.DOTENV_CONFIG_PATH='.lumina-test-env-'+process.pid;
 // Run only against a disposable test database. Never use your deployed database URL.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { request as httpRequest } from 'node:http';
 if(!process.env.TEST_DATABASE_URL)throw new Error('Set TEST_DATABASE_URL for a disposable database named lumina_test.');
 const dbName=new URL(process.env.TEST_DATABASE_URL).pathname.slice(1);
 if(!/^lumina_test(?:_[a-z0-9]+)?$/.test(dbName))throw new Error('Tests require a database named lumina_test or lumina_test_<suffix>.');
@@ -38,6 +39,16 @@ const dash=(await call('dashboard','GET',undefined,admin)).data;assert.equal(das
 const gd=(await call('dashboard','GET',undefined,guest)).data;assert.equal(gd.limited,true);assert.equal(gd.counts.revenue,undefined);
 const gp=(await call('products','GET',undefined,guest)).data;
 const guestDetail=(await call('products/1','GET',undefined,guest)).data;assert.equal(guestDetail.variants[0].quantity,undefined);assert.equal(gp[0].cost,undefined);assert.equal(gp[0].stock,undefined);
+const adminProduct=(await call('products/1','GET',undefined,admin)).data;
+const employeeProduct=(await call('products/1','GET',undefined,employee)).data;
+assert.equal(adminProduct.price,employeeProduct.price);assert.equal(adminProduct.price,guestDetail.price);
+for(const variant of adminProduct.variants) {
+  assert.equal(variant.available,variant.quantity>0);
+  assert.equal(employeeProduct.variants.find(v=>v.id===variant.id).available,variant.available);
+  const guestVariant=guestDetail.variants.find(v=>v.id===variant.id);
+  assert.equal(guestVariant.available,variant.available);assert.equal(guestVariant.quantity,undefined);assert.equal(guestVariant.threshold,undefined);
+}
+count++;
 for(const resource of ['users','employees','roles','activity','reports','inventory','orders','customers','suppliers'])await call(resource,'GET',undefined,guest,403);
 for(const resource of ['users','employees','roles','activity','reports','suppliers'])await call(resource,'GET',undefined,employee,403);
 await call('products','POST',{name:'blocked'},guest,403);
@@ -140,6 +151,36 @@ const uploaded=await fetch('http://127.0.0.1:3199/api/upload',{method:'POST',hea
 const uploadedUrl=(await uploaded.json()).url;
 assert.equal((await fetch('http://127.0.0.1:3199'+uploadedUrl,{headers:{Cookie:cookieHttp}})).status,200);count++;
 assert.equal((await fetch('http://127.0.0.1:3199/api/bootstrap')).status,200);count++;
+// The same backend accepts both local hosts, directly and with Vite's preserved Host/port.
+// Fetch controls Host itself; use Node HTTP to reproduce the headers forwarded by Vite.
+function localRequest(path:string, options:{method?:string;headers:Record<string,string>;body?:string}):Promise<Response> {
+  return new Promise((resolve,reject)=>{
+    const req=httpRequest({hostname:'127.0.0.1',port:3199,path,method:options.method || 'GET',headers:options.headers},res=>{
+      const chunks:Buffer[]=[];
+      res.on('data',chunk=>chunks.push(chunk));res.on('error',reject);
+      res.on('end',()=>resolve(new Response(Buffer.concat(chunks).toString(),{status:res.statusCode,headers:Object.fromEntries(Object.entries(res.headers).filter(([,v])=>v!==undefined).map(([k,v])=>[k,Array.isArray(v)?v.join(','):v]))})));
+    });
+    req.on('error',reject);req.end(options.body);
+  });
+}
+for(const host of ['localhost:3199','127.0.0.1:3199','localhost:5173','127.0.0.1:5174']) {
+  const origin='http://'+host;
+  const localLogin=await localRequest('/api/auth/login',{method:'POST',headers:{Host:host,Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({login:'admin',password})});
+  assert.equal(localLogin.status,200,host+' login');count++;
+  assert.ok(localLogin.headers.get('set-cookie')!.includes('HttpOnly'));
+  assert.ok(!localLogin.headers.get('set-cookie')!.includes('Secure'));
+  const cookie=localLogin.headers.get('set-cookie')!.split(';')[0];
+  const boot=await localRequest('/api/bootstrap',{headers:{Host:host,Cookie:cookie}});
+  assert.equal(boot.status,200);const localUser=(await boot.json()).user;assert.equal(localUser.role,'Admin');count++;
+  const update=await localRequest('/api/profile',{method:'PUT',headers:{Host:host,Origin:origin,Cookie:cookie,'X-CSRF-Token':localUser.csrf,'Content-Type':'application/json'},body:JSON.stringify({name:localUser.name,email:localUser.email,phone:localUser.phone || ''})});
+  assert.equal(update.status,200,host+' authenticated write');count++;
+}
+for(const origin of ['http://evil.test','http://localhost:5174','http://127.0.0.1:5173','null']) {
+  const rejected=await localRequest('/api/auth/login',{method:'POST',headers:{Host:'localhost:5173',Origin:origin,'Content-Type':'application/json'},body:JSON.stringify({login:'admin',password})});
+  assert.equal(rejected.status,403,'CSRF must reject '+origin);count++;
+}
+const badToken=await localRequest('/api/profile',{method:'PUT',headers:{Host:'localhost:5173',Origin:'http://localhost:5173',Cookie:cookieHttp,'X-CSRF-Token':'invalid','Content-Type':'application/json'},body:'{}'});
+assert.equal(badToken.status,403);count++;
 // Exercise the exact Vercel adapter and middleware, including rewrite/query preservation.
 const vercel=(await import('../api/index')).default;
 const rewritten=await vercel.fetch(new Request('https://lumina.test/api/index?path=bootstrap',{headers:{Cookie:admin.cookie}}));

@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { config } from './config/runtime.js';
+import { requestUrl } from './config/requestUrl.js';
 import { dispatch } from './app.js';
 import { pool, requestTransaction } from './models/database.js';
 import { migrate } from './models/migrate.js';
@@ -35,7 +36,8 @@ export function createAppServer() {
         // Streaming input size cap includes chunked/multipart requests.
         let size=0;const chunks:Buffer[]=[];
         for await(const chunk of req) {size+=chunk.length;if(size>3*1024*1024){res.writeHead(413,{'Content-Type':'application/json'});res.end('{"error":"Tệp quá lớn."}');return;}chunks.push(chunk);}
-        const request=new Request(new URL(req.url || '/',config.origin),{method:req.method,headers:requestHeaders,...(!['GET','HEAD'].includes(req.method || '')?{body:Buffer.concat(chunks)}:{})});
+        const url=requestUrl(req.url || '/',req.headers.host,req.socket.remoteAddress,config);
+        const request=new Request(url,{method:req.method,headers:requestHeaders,...(!['GET','HEAD'].includes(req.method || '')?{body:Buffer.concat(chunks)}:{})});
         const response=await dispatch(request,ip);
         res.statusCode=response.status;
         response.headers.forEach((value,key)=>res.setHeader(key,value));

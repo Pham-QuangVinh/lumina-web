@@ -1554,3 +1554,53 @@ td,td strong{font-size:11px}
 .breadcrumb{font-size:11px}
 .app-footer{font-size:9px}
 
+/* Shopping uses the same product data, quantities and totals across all roles. */
+.cart-nav-btn{position:relative;flex-shrink:0}
+.cart-count{position:absolute;top:-5px;right:-8px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--ink,#303b30);color:white;font-size:10px;display:grid;place-items:center}
+.shopping-layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:24px;align-items:start}
+.shopping-summary{padding:24px;position:sticky;top:24px}
+.shopping-summary h3{margin:0 0 20px;font-size:16px}
+.summary-lines{display:grid;gap:16px;padding-bottom:20px;border-bottom:1px solid #e9ebe4;margin-bottom:16px}
+.summary-lines>div,.summary-row,.shopping-subtotal{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.summary-lines span{min-width:0;overflow-wrap:anywhere;font-size:12px}
+.summary-lines small{display:block;margin-top:5px;color:#777d72;font-size:11px}
+.summary-lines strong{white-space:nowrap;font-size:12px}
+.summary-row{font-size:12px;margin:14px 0}
+.shopping-subtotal{padding:18px 0;border-top:1px solid #e9ebe4;margin-top:16px;font-size:14px}
+.shopping-subtotal strong{font-size:18px;white-space:nowrap}
+.checkout-link,.checkout-review{width:100%;justify-content:center}
+.cart-panel .panel-heading{padding:22px}
+.cart-item{display:flex;gap:16px;align-items:center;padding:22px;border-top:1px solid #eef0e9}
+.cart-item>.product-art,.shopping-product>.product-art{width:72px;height:86px;flex-shrink:0}
+.cart-item-info{flex:1;min-width:0;display:grid;gap:7px;overflow-wrap:anywhere}
+.cart-item-info strong{font-size:13px}
+.cart-item-info small,.cart-item-info span{font-size:11px;color:#777d72}
+.quantity-control{display:flex;align-items:center;border:1px solid #e0e4da;border-radius:8px;padding:3px;flex-shrink:0}
+.quantity-control input{width:48px!important;padding:6px 0!important;text-align:center;border:0!important;margin:0!important;font-size:12px;appearance:textfield}
+.quantity-control input::-webkit-inner-spin-button{appearance:none}
+.quantity-control button{width:26px;height:28px}
+.cart-line-total{font-size:13px;white-space:nowrap}
+.shopping-empty{text-align:center;padding:20px 20px 36px}
+.shopping-product{display:flex;align-items:center;gap:20px;margin-bottom:24px}
+.shopping-product h3{font-size:17px;margin:0 0 8px}
+.shopping-product p{font-size:12px;color:#777d72;margin:0 0 12px}
+.shopping-product strong{font-size:16px}
+.detail-shop{margin:0 0 20px}
+.checkout-notice{display:flex;gap:12px;align-items:center;padding:16px 20px;border:1px solid #dce4d6;background:#f2f5ee;border-radius:12px;margin-bottom:24px;color:#465640}
+.checkout-notice svg{flex-shrink:0}
+.checkout-notice p{font-size:12px;line-height:1.6;margin:0}
+.checkout-form{display:grid;gap:20px}
+.checkout-section{padding:24px}
+.checkout-section h3{display:flex;align-items:center;gap:10px;margin:0 0 24px;font-size:16px}
+.checkout-section label{font-size:12px}
+.checkout-section input,.checkout-section textarea{font-size:13px}
+.payment-options{display:grid;gap:10px}
+.payment-option{display:flex!important;align-items:center;gap:12px;padding:16px;border:1px solid #e0e4da;border-radius:10px;cursor:pointer}
+.payment-option.selected{border-color:#84947b;background:#f6f8f3}
+.payment-option input{width:16px!important;height:16px;margin:0!important;accent-color:#465640}
+.checkout-reviewed{border:1px solid #b6c5ac}
+.checkout-reviewed p{font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+@media(max-width:1200px){.shopping-layout{grid-template-columns:minmax(0,1fr) 290px;gap:16px}.cart-item{flex-wrap:wrap;gap:12px}.cart-line-total{margin-left:auto}.shopping-summary{padding:20px}}
+@media(max-width:800px){.shopping-layout{grid-template-columns:1fr}.shopping-summary{position:static}.checkout-section{padding:20px}.cart-item{padding:18px}.cart-item-info{min-width:calc(100% - 100px)}.cart-item>.product-art{width:60px;height:72px}.shopping-subtotal strong{font-size:16px}}
+@media(max-width:600px){.checkout-section .form-grid{grid-template-columns:1fr}.checkout-section .span-2{grid-column:auto}}
+

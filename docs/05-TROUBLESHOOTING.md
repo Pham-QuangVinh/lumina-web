@@ -2,11 +2,12 @@
 
 | Lỗi | Cách kiểm tra |
 |---|---|
+| Trắng trang khi chuyển chức năng, tải lại thì bình thường | Frontend phải gắn dữ liệu với đúng trang và chỉ nhận kết quả request còn hiệu lực. Dữ liệu trang cũ có thể làm trang mới lỗi render (ví dụ Dashboard nhận danh sách thay vì object có `counts`). Chạy `npm run test:navigation` để kiểm tra chuyển trang và API trả về lệch thứ tự; bộ kiểm tra dùng API giả lập, không truy cập database |
 | `no such table: settings` / `relation settings does not exist` | Đã chọn đúng source chưa? Bản này không chạy Wrangler/D1. Chạy `npm run db:seed` bằng connection quản trị; kiểm tra schema `lumina.settings` trong Supabase. Local và Vercel phải cùng `DATABASE_SCHEMA` |
 | `/api/bootstrap` trả 503 | Xem Logs; kiểm tra project Supabase có pause không, DATABASE_URL/SSL/schema và migration. Không chạy migration trong function để chữa lỗi |
 | API 404 trên Vercel | Root Directory phải là gốc repo; phải có `api/index.ts`, `vercel.json`; không chỉ upload frontend |
 | API 403 do tên miền | Mở domain đúng `APP_ORIGIN`; nếu đổi domain cập nhật env và Redeploy. URL deployment khác hostname sẽ bị chặn khi production |
-| CSRF 403 local | Dùng đúng APP_ORIGIN ở port 5173; không trộn localhost/127.0.0.1; restart backend rồi đăng nhập lại |
+| CSRF 403 local | Với `NODE_ENV=development` và `APP_ORIGIN` là địa chỉ loopback, cả localhost và 127.0.0.1 đều được hỗ trợ trên port thực tế. Restart backend sau khi cập nhật code; đăng nhập riêng ở từng hostname vì cookie không dùng chung. Vite cần giữ `changeOrigin:false`; Origin phải khớp Host và thao tác đã đăng nhập phải có đúng CSRF token |
 | `ECONNREFUSED`, `ENETUNREACH`, timeout | Kiểm tra hostname/port của Transaction pooler 6543; không dùng direct IPv6 endpoint trên mạng IPv4; kiểm tra trạng thái Supabase |
 | Password authentication failed | Phân biệt password database với password tài khoản app; username `postgres.PROJECT_REF` để setup, `lumina_app.PROJECT_REF` cho runtime; encode ký tự đặc biệt trong password |
 | Lỗi CA/TLS | Dùng trusted CA của Supabase qua DATABASE_CA_PEM hoặc CA file local. Không đặt SSL=false trong production |
