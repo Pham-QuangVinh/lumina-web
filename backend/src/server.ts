@@ -17,10 +17,23 @@ export function createAppServer() {
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
     res.setHeader('X-Frame-Options','DENY');
-    res.setHeader('Content-Security-Policy',csp);
+    const strictCsp = csp.replace("'unsafe-inline'", "");
+    res.setHeader('Content-Security-Policy', strictCsp);
     if(origin.protocol==='https:')res.setHeader('Strict-Transport-Security','max-age=31536000');
     try {
       const pathname=new URL(req.url || '/',config.origin).pathname;
+      const decodedPath = decodeURIComponent(pathname);
+      const sensitivePath =
+        /(^|\/)\.(?!well-known(?:\/|$))/.test(decodedPath) ||
+        /\.(?:sql|sqlite|db|bak|backup|pem|key)$/i.test(decodedPath);
+      if (sensitivePath) {
+        res.writeHead(404, {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'no-store'
+        });
+        res.end('Not Found');
+        return;
+      }
       if(pathname==='/healthz') {
         await pool.query('SELECT 1');res.writeHead(200,{'Content-Type':'application/json'});res.end('{"status":"ok"}');return;
       }
