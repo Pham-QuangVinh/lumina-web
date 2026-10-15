@@ -25,7 +25,13 @@ export async function dispatch(request: Request, trustedIp: string) {
     const req=new Request(url,{method:request.method,headers,...(body?{body:body as BodyInit}:{})});
     const result=await requestTransaction(req,()=>handle(req));
     result.headers.set('X-Request-ID',id);
-    if(result.status>=400)console.warn('API rejected',{requestId:id,method:req.method,path:url.pathname,status:result.status});
+    if (result.status >= 400) {
+      console.warn('API rejected', {
+        requestId: id,
+        method: req.method,
+        status: result.status
+      });
+    }
     return result;
   } catch(error:any) {
     console.error('API failed',{requestId:id,name:error?.name,code:error?.code});
