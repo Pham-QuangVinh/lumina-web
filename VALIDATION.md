@@ -1,4 +1,24 @@
-# Kết quả kiểm thử — 07/10/2026
+# Kết quả kiểm thử
+
+## Cập nhật checkout COD — 17/10/2026
+
+### Xác minh sau khi người dùng nâng cấp Supabase
+
+Đã kiểm tra chỉ đọc trên project đang cấu hình: có `001_initial.sql` và `002_customer_checkout.sql`, đủ các cột checkout được kiểm tra, role `lumina_app` kết nối qua TLS xác minh chứng chỉ và có quyền dữ liệu cần thiết. `.env` local đã chuyển từ connection quản trị sang runtime sau khi xác minh. Web được khởi động tại `http://localhost:3000`; trang chính và hai asset trả 200, `/healthz` kết nối DB thành công, bootstrap trả user null khi chưa login, API đơn cá nhân/chính sách trả 401 khi chưa xác thực. Chưa đăng nhập Guest hoặc tạo/hủy đơn thử trên database dùng chung; Storage và Vercel live chưa được xác minh trong bước này.
+
+### Kiểm thử tự động trên database tạm
+
+- `npm run test:embedded`: build/typecheck thành công; 183 kiểm tra tích hợp, 53 lượt API checkout, 9 production và 7 DB role (tổng 252 lượt ghi nhận bởi harness, kèm các assertion bổ sung).
+- `npm run test:shopping`: đạt cho Admin/Employee/Guest; quote từ server, đồng ý chính sách, xác nhận COD, retry sau mất mạng dùng đúng payload/key, điều hướng đơn cá nhân và chỉ xóa giỏ sau thành công.
+- `npm run test:navigation`: đạt điều hướng/StrictMode, response lệch thứ tự, lỗi và unmount.
+- `npm run test:request-url`: đạt 55 kiểm tra URL.
+- Checkout kiểm tra: giá/phí từ server, free ship theo ngưỡng, thiếu kho/đổi giá, input giả total/buyer, ownership và thông báo riêng, snapshot địa chỉ, replay đồng thời, khách mua món cuối, hủy lặp và giữ phí khi nhân viên sửa items.
+- Migration 002 được thử trên schema 001 đã seed đơn cũ; giữ nguyên số đơn, buyer_id cũ null và shipping_fee cũ 0; apply lại không chạy lại migration đã ghi checksum.
+- CI bổ sung UI shopping/navigation/request-url, ngoài embedded và audit có sẵn. Không chạy audit mới trong lần thay đổi này; con số audit lịch sử phía dưới không phải kết quả hiện tại.
+
+Giới hạn: dùng PostgreSQL WASM/PGlite và mock API cho UI, chưa kiểm thử tương tác bằng trình duyệt trên Supabase/Vercel thật; migration đã được người dùng áp dụng và schema/runtime đã được xác minh chỉ đọc. Bundle JS hiện khoảng 709 kB (gzip khoảng 206 kB), build vẫn cảnh báo chunk >500 kB. Không có payment gateway, đồng bộ giỏ server, vận đơn hoặc workflow đổi trả tự động. Chủ cửa hàng cần cấu hình thông tin hỗ trợ; quy trình áp migration bằng connection quản trị vẫn áp dụng cho các môi trường khác chưa nâng cấp.
+
+## Snapshot cũ — 07/10/2026
 
 - `npm run build`: đạt TypeScript check và production Vite build.
 - `npm run test:embedded`: đạt 163 lượt kiểm tra API/chức năng, 9 kiểm tra chế độ production và 7 kiểm tra quyền database, tổng 179.

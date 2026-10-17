@@ -1,5 +1,6 @@
 ﻿import * as businessModel from '../models/businessModel.js';
 import { z } from 'zod';
+import { notifyBuyer } from '../models/shoppingModel.js';
 import { parse } from './validation.js';
 import { AppError, authorize, one, all, run, db, stmt, audit, random } from '../middleware/security.js';
 export async function inventory(user: any) { authorize(user, 'inventory.view'); return businessModel.inventoryQuery1(); }
@@ -46,6 +47,7 @@ export async function updateOrder(req: Request, user: any, id: number, data: any
     if (!results[results.length - 1].meta.changes)
         throw new AppError(409, 'Đơn đã thay đổi, hãy tải lại.');
     await audit(req, user.id, 'UPDATE_ORDER', old.code + ' → ' + d.status);
+    if (old.buyer_id && d.status !== old.status) await notifyBuyer(old.buyer_id,'Cập nhật đơn hàng',`Đơn ${old.code}: ${d.status}.`);
     return { ok: true };
 }
 export async function dashboard(user: any) { if (!user)
@@ -88,11 +90,12 @@ export async function editOrderItems(req: Request, user: any, id: number, data: 
         batch.push(businessModel.editOrderItemsQuery8(guard, id, row.variant_id, row.quantity, row.price, ...args));
         batch.push(businessModel.editOrderItemsQuery9(guard, row.variant_id, -row.quantity, user.id, 'Sửa đơn: xuất ' + old.code, ...args));
     }
-    batch.push(businessModel.editOrderItemsQuery10(total, ...args));
+    batch.push(businessModel.editOrderItemsQuery10(total + Number(old.shipping_fee || 0), ...args));
     const results = await db().batch(batch);
     if (!results[results.length - 1].meta.changes)
         throw new AppError(409, 'Đơn đã thay đổi, hãy tải lại.');
     await audit(req, user.id, 'UPDATE_ORDER_ITEMS', old.code);
+    if (old.buyer_id) await notifyBuyer(old.buyer_id,'Cập nhật sản phẩm trong đơn',`Đơn ${old.code} đã được cập nhật sản phẩm/số lượng. Tổng tiền: ${total + Number(old.shipping_fee || 0)}đ.`);
     return { ok: true, id };
 }
 

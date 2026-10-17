@@ -1,5 +1,7 @@
 # GitHub → Vercel, không cần VPS
 
+**Bản checkout COD:** trước khi deploy code mới lên database cũ, quản trị viên apply migration 002 và cập nhật quyền bằng `db:migrate` + `db:role` từ máy quản trị. Không chạy migration/seed mỗi request. Vercel có thể thêm `SHIPPING_FEE=30000`, `FREE_SHIPPING_THRESHOLD=500000`, `SHOP_SUPPORT_EMAIL`, `SHOP_SUPPORT_PHONE`; điền liên hệ thật và redeploy. Xem [luồng và chính sách mua hàng](07-SHOPPING.md).
+
 ## 1. Kiểm tra source trước khi đẩy
 
 Từ thư mục gốc:

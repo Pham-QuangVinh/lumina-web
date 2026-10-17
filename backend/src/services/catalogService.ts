@@ -8,7 +8,7 @@ const managePermission: Record<string, string> = { categories: 'category.manage'
 export async function listEntity(entity: Entity, user: any) { authorize(user, viewPermission[entity]); if (entity === 'users')
     return catalogModel.listEntityQuery1(); if (entity === 'products') {
     const rows = await catalogModel.listEntityQuery2(user.role === 'Guest' ? "WHERE p.status='Active'" : '');
-    return rows.map((p: any) => { if (user.role === 'Guest') {
+    return rows.map((p: any) => { p.available = p.stock > 0; if (user.role === 'Guest') {
         delete p.cost;
         delete p.supplier_id;
         delete p.supplier;

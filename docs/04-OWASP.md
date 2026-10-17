@@ -1,5 +1,9 @@
 # Kiểm tra bảo mật cơ bản — OWASP Top 10:2025
 
+## Bổ sung checkout COD
+
+Migration `002_customer_checkout.sql` thêm liên kết chủ sở hữu đơn và thông báo riêng. Kiểm tra Guest A không đọc/hủy đơn, đọc/đánh dấu thông báo của Guest B (404), nhưng vẫn bị 403 khi gọi Orders nội bộ. Quote/place/cancel cần session và CSRF. Client không được tự chọn total/buyer/payment; backend kiểm giá/tồn. Kiểm tra POST lặp cùng idempotency key chỉ tạo một đơn và trừ kho một lần; hủy lặp không hoàn kho lặp. Chạy `npm run test:checkout` trên DB tạm. Hướng dẫn chi tiết và giới hạn tại [07-SHOPPING.md](07-SHOPPING.md).
+
 Source đã có các biện pháp nền tảng để bạn kiểm thử trên ứng dụng của mình. Đây không phải chứng nhận vượt toàn bộ OWASP, pentest hoàn chỉnh hoặc cam kết an toàn tuyệt đối. OWASP Top 10 là danh sách nhóm rủi ro, không phải bộ test pass/fail chỉ bằng một scanner.
 
 ## Chuẩn bị môi trường kiểm thử
@@ -58,7 +62,7 @@ Sau `npm ci`, chạy bộ kiểm tra tự tạo PostgreSQL WASM trong RAM, khôn
 npm run test:embedded
 ```
 
-Bộ này build frontend rồi chạy 163 lượt kiểm tra API/chức năng, 9 kiểm tra production và 7 kiểm tra quyền DB, mỗi nhóm dùng database mới. Cần port 55432 và 3199 trống. Có thể đổi `TEST_PG_PORT` nếu port DB bị chiếm. TLS live và Storage Supabase không được giả định đã đạt chỉ vì bộ local này pass.
+Bộ này build frontend rồi chạy integration, checkout COD, production và quyền DB; mỗi nhóm dùng database tạm riêng. Lần cập nhật 17/10/2026 ghi nhận 183 + 53 + 9 + 7 lượt (252); xem VALIDATION.md về phạm vi và giới hạn. Cần port 55432 và 3199 trống. Có thể đổi `TEST_PG_PORT` nếu port DB bị chiếm. TLS live và Storage Supabase không được giả định đã đạt chỉ vì bộ local này pass.
 
 
 `tests/integration.ts` chỉ chấp nhận `TEST_DATABASE_URL` có tên database `lumina_test` hoặc `lumina_test_<suffix>`, kiểm tra database trống rồi seed dữ liệu test. Không nhập connection production hoặc sửa hàng rào này để chạy trên dữ liệu thật. Với PostgreSQL local riêng:

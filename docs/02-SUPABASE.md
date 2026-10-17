@@ -1,5 +1,7 @@
 # Database PostgreSQL và lưu ảnh miễn phí trên Supabase
 
+**Nâng cấp từ bản trước:** checkout COD cần `002_customer_checkout.sql`. Backup, dùng connection quản trị chạy `npm run db:migrate`, sau đó `npm run db:role`, rồi chuyển lại runtime connection và restart/redeploy. Không seed lại dữ liệu hiện có. Migration thêm liên kết customer–user, buyer trên order, snapshot giao hàng, phí và khóa retry; hướng dẫn tại [07-SHOPPING.md](07-SHOPPING.md).
+
 ## 1. Tạo project
 
 Đăng nhập Supabase → New project → chọn Free → đặt tên → tạo mật khẩu database mạnh và lưu ở nơi riêng. Chọn region gần bạn, chờ project sẵn sàng. Free hiện có 500 MB database, 1 GB storage, tối đa 2 project active và có thể pause sau 1 tuần không sử dụng; theo [pricing](https://supabase.com/pricing), kiểm tra lại quota khi đăng ký.

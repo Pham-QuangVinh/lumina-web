@@ -9,7 +9,12 @@ export const config = {
   uploadsDir: path.resolve(process.env.UPLOADS_DIR || './uploads'),
   production: process.env.NODE_ENV === 'production',
   demo: process.env.DEMO_MODE === 'true',
+  shippingFee: Number(process.env.SHIPPING_FEE ?? 30000),
+  freeShippingThreshold: Number(process.env.FREE_SHIPPING_THRESHOLD ?? 500000),
+  supportEmail: process.env.SHOP_SUPPORT_EMAIL || '',
+  supportPhone: process.env.SHOP_SUPPORT_PHONE || '',
 };
+if (![config.shippingFee, config.freeShippingThreshold].every(v => Number.isSafeInteger(v) && v >= 0 && v <= 1000000000)) throw new Error('Invalid shipping configuration');
 if (!config.databaseUrl) throw new Error('DATABASE_URL is required. Copy .env.example to .env and configure PostgreSQL.');
 if (config.production && config.demo) throw new Error('Production requires DEMO_MODE=false. Use NODE_ENV=development for local demo.');
 function uploadPath(key: string) {

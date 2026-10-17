@@ -1,0 +1,171 @@
+%% Mỗi khối là một sơ đồ Mermaid độc lập. Phiên bản checkout COD / migration 002.
+
+%% 1. Kiến trúc
+flowchart LR
+  V[React SPA] --> A[API dispatch: session, CSRF, request validation]
+  A --> C[Controller]
+  C --> S[Service: catalog, business, shopping]
+  S --> M[Model SQL + transaction + lock]
+  M --> D[(Supabase PostgreSQL)]
+  C --> F[Sharp + private Storage]
+  V --> L[Vercel hoặc Node local adapter]
+  L --> A
+
+%% 2. Đăng nhập
+sequenceDiagram
+  actor U as Người dùng
+  participant V as React
+  participant A as Backend
+  participant D as PostgreSQL
+  U->>V: Username / email và mật khẩu
+  V->>A: POST auth/login
+  A->>D: Throttle + tra hash user
+  A->>A: PBKDF2 verify, kiểm lock / Active
+  A->>D: Lưu hash session + csrf + expiry
+  A-->>V: Cookie HttpOnly / Lax, Secure khi HTTPS
+  V->>A: GET bootstrap kèm cookie
+  A-->>V: User + permissions + csrf
+  V->>A: POST có cookie + X-CSRF-Token
+  A->>A: Check CSRF + quyền hoặc ownership
+
+%% 3. Đặt COD và retry
+flowchart TD
+  A[Product Active: size / màu] --> B[Giỏ theo tài khoản / sessionStorage]
+  B --> C[Nhập địa chỉ + đọc chính sách]
+  C --> Q[POST checkout/quote: lấy giá DB, kiểm tồn, tính ship]
+  Q --> R[Hiển thị giá hiện tại + phí + tổng COD]
+  R --> P[Đồng ý chính sách, POST checkout + UUID key]
+  P --> T[Transaction + advisory lock]
+  T --> K{Đã có buyer + key?}
+  K -->|Cùng fingerprint| O[Trả đơn cũ, không trừ kho lại]
+  K -->|Khác fingerprint| X[409, kiểm tra Đơn của tôi]
+  K -->|Chưa có| F{Giá / phí và tồn vẫn hợp lệ?}
+  F -->|Không| X
+  F -->|Có| W[Customer gắn user + Order buyer/snapshot + items + trừ kho + logs + notifications]
+  W --> Z[Commit, trả mã đơn]
+  Z --> E[Xóa giỏ khi thành công, mở Đơn của tôi]
+  O --> E
+
+%% 4. Trạng thái đơn
+stateDiagram-v2
+  [*] --> Pending: COD Unpaid; trừ kho
+  Pending --> Confirmed: Nhân viên
+  Confirmed --> Processing: Nhân viên
+  Processing --> Shipped: Nhân viên
+  Shipped --> Completed: Nhân viên, payment Paid
+  Pending --> Cancelled: Khách sở hữu nếu Unpaid; hoặc nhân viên
+  Confirmed --> Cancelled: Nhân viên
+  Processing --> Cancelled: Nhân viên
+  Cancelled --> [*]: Hoàn kho đúng một lần
+  Completed --> [*]
+
+%% 5. ERD tổng thể; cardinality theo FK, UNIQUE và NULL trong schema
+erDiagram
+  categories ||--o{ products : category_id
+  suppliers ||--o{ products : supplier_id
+  products ||--o{ product_variants : product_id
+  product_variants ||--o| inventory : variant_id_unique
+  product_variants ||--o{ inventory_transactions : variant_id
+  product_variants ||--o{ order_items : variant_id
+  customers ||--o{ orders : customer_id
+  orders ||--o{ order_items : order_id
+  users ||--o{ orders : created_by
+  users o|--o{ orders : buyer_id_nullable
+  users o|--o| customers : user_id_nullable_unique
+  employees o|--o{ users : employee_id_nullable
+  users ||--o{ user_roles : user_id
+  roles ||--o{ user_roles : role_id
+  roles ||--o{ role_permissions : role_id
+  permissions ||--o{ role_permissions : permission_id
+  users ||--o{ sessions : user_id
+  users ||--o{ password_reset_tokens : user_id
+  users o|--o{ activity_logs : user_id_nullable
+  users o|--o{ inventory_transactions : employee_id_actually_user_id
+  users ||--o{ notification_reads : user_id
+  notifications ||--o{ notification_reads : notification_id
+  users o|--o{ notifications : target_user_id_nullable
+  customers {
+    int id PK
+    int user_id FK,UK
+    text name
+    text email
+    text phone
+    text address
+  }
+  orders {
+    int id PK
+    text code UK
+    int customer_id FK
+    int created_by FK
+    int buyer_id FK
+    int revision
+    numeric total
+    numeric shipping_fee
+    text shipping_name
+    text shipping_email
+    text shipping_phone
+    text shipping_address
+    text shipping_notes
+    text checkout_key
+    text checkout_fingerprint
+    text status
+    text payment
+  }
+  notifications {
+    int id PK
+    int target_user_id FK
+    text audience
+    text title
+    text message
+  }
+  products {
+    int id PK
+    int category_id FK
+    int supplier_id FK
+    text sku UK
+    numeric price
+    numeric cost
+  }
+  product_variants {
+    int id PK
+    int product_id FK
+    text sku UK
+    text size
+    text color
+  }
+  inventory {
+    int id PK
+    int variant_id FK,UK
+    int quantity
+  }
+  order_items {
+    int id PK
+    int order_id FK
+    int variant_id FK
+    int quantity
+    numeric price
+  }
+  rate_limits {
+    text key PK
+    int count
+    int rate_window
+  }
+  settings {
+    text key PK
+    text value
+  }
+  schema_migrations {
+    text name PK
+    text checksum
+  }
+
+%% 6. Phân quyền
+flowchart LR
+  G[Guest Active] --> Q[product.view: quote + checkout COD]
+  G --> O[my-orders: lọc buyer_id từ session]
+  G --> N[Notifications: target_user_id hoặc audience hợp lệ]
+  E[Employee / Admin có order permission] --> I[Orders nội bộ: xử lý trạng thái / items]
+  I --> S[(Cùng bảng orders / items / kho)]
+  Q --> S
+  S --> O
+  O --> C[Khách chỉ tự hủy Pending / Unpaid; hoàn kho một lần]

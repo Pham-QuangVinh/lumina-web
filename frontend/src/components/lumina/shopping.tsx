@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, CreditCard, Minus, Plus, ShoppingCart, Trash2, Truck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { api, money } from '../../lib/client';
 import { CartItem, cartCount, cartTotal, MAX_CART_QUANTITY } from '../../lib/cart';
 import { Empty, ErrorBox, Modal, PageTitle, ProductArt } from './ui';
@@ -64,31 +64,4 @@ export function CartPage({ items, setQuantity, remove, clear, navigate }: {
     </>;
 }
 
-const paymentLabels = { cod: 'Thanh toán khi nhận hàng', transfer: 'Chuyển khoản ngân hàng', card: 'Thẻ ngân hàng' };
-export function CheckoutPage({ items, user, navigate }: { items: CartItem[]; user: any; navigate: (page: string) => void }) {
-    const [payment, setPayment] = useState<keyof typeof paymentLabels>('cod');
-    const [details, setDetails] = useState<Record<string, string>>();
-    const [reviewError, setReviewError] = useState('');
-    function review(e: React.FormEvent<HTMLFormElement>) {
-        e.preventDefault();
-        const form = e.currentTarget;
-        if (!form.reportValidity()) return;
-        const values = Object.fromEntries(Array.from(new FormData(form), ([key, value]) => [key, String(value).trim()]));
-        if (values.name.length < 2 || values.address.length < 5) {
-            setReviewError('Vui lòng nhập họ tên và địa chỉ nhận hàng đầy đủ.');
-            setDetails(undefined);
-            return;
-        }
-        setReviewError('');
-        setDetails(values);
-    }
-    return <><PageTitle eyebrow="LUMINA / CHECKOUT" title="Thanh toán" subtitle="Kiểm tra sản phẩm và thông tin nhận hàng của bạn."><button className="btn" onClick={() => navigate('cart')}><ArrowLeft size={15}/>Quay lại giỏ hàng</button></PageTitle>
-        {!items.length ? <section className="panel shopping-empty"><Empty text="Chưa có sản phẩm để thanh toán" hint="Thêm sản phẩm vào giỏ trước khi tiếp tục."/><button className="btn primary" onClick={() => navigate('products')}>Chọn sản phẩm</button></section> : <><div className="checkout-notice" role="note"><CreditCard size={19}/><p>Đây là giao diện xem trước thanh toán. Bạn chưa tạo đơn hàng và chưa bị thu tiền.</p></div><div className="shopping-layout"><form className="checkout-form" onSubmit={review} onChange={() => { setDetails(undefined); setReviewError(''); }}>
-            <section className="panel checkout-section"><h3><Truck size={18}/>Thông tin giao hàng</h3><div className="form-grid"><label>Họ và tên<span className="required"> *</span><input name="name" required minLength={2} maxLength={100} pattern=".*\S.*" autoComplete="name" defaultValue={user.name}/></label><label>Email<span className="required"> *</span><input name="email" required type="email" maxLength={150} autoComplete="email" defaultValue={user.email}/></label><label>Số điện thoại<span className="required"> *</span><input name="phone" required type="tel" pattern={'[+0-9 \\(\\)\\-]{8,20}'} title="Nhập số điện thoại từ 8 đến 20 ký tự." autoComplete="tel" defaultValue={user.phone || ''}/></label><label className="span-2">Địa chỉ nhận hàng<span className="required"> *</span><textarea name="address" required minLength={5} maxLength={500} autoComplete="street-address" rows={3}/></label><label className="span-2">Ghi chú<textarea name="notes" maxLength={500} rows={2} placeholder="Ví dụ: thời gian thuận tiện để nhận hàng"/></label></div></section>
-            <section className="panel checkout-section"><h3><CreditCard size={18}/>Phương thức thanh toán</h3><div className="payment-options">{Object.entries(paymentLabels).map(([key, label]) => <label key={key} className={'payment-option ' + (payment === key ? 'selected' : '')}><input type="radio" name="payment" value={key} checked={payment === key} onChange={() => setPayment(key as keyof typeof paymentLabels)}/><span>{label}</span></label>)}</div><p className="help-text">Chọn phương thức để xem lại thông tin. Thanh toán thực tế chưa được mở.</p></section>
-            <ErrorBox error={reviewError}/>
-            <button className="btn primary checkout-review" type="submit">Xem lại thông tin thanh toán<ArrowRight size={16}/></button>
-            {details && <section className="panel checkout-section checkout-reviewed" role="status"><h3><CheckCircle2 size={18}/>Thông tin đã sẵn sàng</h3><p>{details.name} · {details.phone}</p><p>{details.email}</p><p>{details.address}</p>{details.notes && <p>Ghi chú: {details.notes}</p>}<p>{paymentLabels[payment]}</p><strong>Tạm tính: {money(cartTotal(items))}</strong><p>Chưa tạo đơn hàng hoặc thực hiện thanh toán. Sản phẩm vẫn ở trong giỏ của bạn.</p></section>}
-        </form><OrderSummary items={items}/></div></>}
-    </>;
-}
+export { CheckoutPage } from './customer-shopping';

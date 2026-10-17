@@ -1,5 +1,6 @@
 ﻿import * as systemModel from '../models/systemModel.js';
-import { env } from '../config/runtime.js';
+import { env, config } from '../config/runtime.js';
+import { checkoutQuote, checkoutAddress, placeCheckout, myOrders, cancelMyOrder } from '../services/shoppingService.js';
 import { z } from 'zod';
 import sharp from 'sharp';
 import { entities, Entity } from '../../../shared/entities.js';
@@ -17,7 +18,7 @@ export async function handle(req: Request) {
         const path = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean);
         const [resource, arg, extra] = path;
         if(path.length>3) throw new AppError(404,'Page Not Found');
-        if((Object.hasOwn(entities,resource) || resource==='orders') && arg && (!/^[1-9][0-9]*$/.test(arg) || !Number.isSafeInteger(Number(arg)) || Number(arg)>2147483647)) throw new AppError(400,'ID không hợp lệ.');
+        if((Object.hasOwn(entities,resource) || resource==='orders' || resource==='my-orders') && arg && (!/^[1-9][0-9]*$/.test(arg) || !Number.isSafeInteger(Number(arg)) || Number(arg)>2147483647)) throw new AppError(400,'ID không hợp lệ.');
         if(resource==='media' && arg && !/^[a-f0-9]{64}\.(png|jpg)$/.test(arg)) throw new AppError(404,'Không tìm thấy tệp.');
         const user = await currentUser(req);
         const method = req.method;
@@ -36,6 +37,17 @@ export async function handle(req: Request) {
             return response({ user: safeUser(user), demo: env.DEMO_MODE === 'true' });
         if (resource === 'dashboard' && method === 'GET')
             return response(await dashboard(user));
+        if (resource === 'shop-policy' && !arg && method === 'GET')
+            return response({shipping_fee:config.shippingFee,free_shipping_threshold:config.freeShippingThreshold,support_email:config.supportEmail,support_phone:config.supportPhone});
+        if (resource === 'checkout' && !extra) {
+            if (arg === 'address' && method === 'GET') return response(await checkoutAddress(user));
+            if (arg === 'quote' && method === 'POST') return response(await checkoutQuote(user,await req.json()));
+            if (!arg && method === 'POST') return response(await placeCheckout(req,user,await req.json()));
+        }
+        if (resource === 'my-orders') {
+            if (method === 'GET' && !extra) return response(await myOrders(user,arg ? Number(arg) : undefined));
+            if (method === 'POST' && arg && extra === 'cancel') return response(await cancelMyOrder(req,user,Number(arg)));
+        }
         if (resource === 'profile') {
             if (method === 'GET')
                 return response(safeUser(user));

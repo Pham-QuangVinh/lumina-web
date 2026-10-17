@@ -20,6 +20,7 @@
     "test:integration": "node --import tsx tests/integration.ts",
     "test:navigation": "node --import tsx tests/navigation.tsx",
     "test:shopping": "node --import tsx tests/shopping.tsx",
+    "test:checkout": "node --import tsx tests/embedded.ts checkout",
     "test:request-url": "node --import tsx tests/request-url.ts",
     "test:production": "node --import tsx tests/production.ts",
     "db:role": "node --env-file=.env --import tsx backend/scripts/runtime-role.ts",

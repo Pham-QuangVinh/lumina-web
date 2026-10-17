@@ -12,6 +12,9 @@ let user: any;
 let unavailable = false;
 let detailFails = false;
 const writes: string[] = [];
+let placed: any;
+let checkoutAttempts=0;
+const checkoutBodies:any[]=[];
 const reads: string[] = [];
 const product = { id: 1, name: 'Linen Shirt', sku: 'SHIRT', price: 250000, status: 'Active', category_id: 1, category: 'Shirts' };
 const variants = [
@@ -23,12 +26,26 @@ globalThis.fetch = async (url, options) => {
     const path = String(url).replace('/api/', '');
     if (options?.method !== 'GET') {
         writes.push(path);
-        throw new Error('Shopping preview must never submit a payment or order');
+        const data=JSON.parse(String(options?.body));
+        if(path==='checkout/quote') {
+            const items=data.items.map((i:any)=>({...variants.find(v=>v.id===i.variant_id),...i,name:product.name,price:product.price}));
+            const subtotal=items.reduce((s:number,i:any)=>s+i.price*i.quantity,0);
+            return new Response(JSON.stringify({items,subtotal,shipping_fee:subtotal>=500000?0:30000,total:subtotal+(subtotal>=500000?0:30000),quote_hash:'a'.repeat(64)}));
+        }
+        if(path==='checkout') {
+            checkoutBodies.push(data);checkoutAttempts++;
+            const subtotal=data.items.reduce((s:number,i:any)=>s+i.quantity*product.price,0);
+            placed={id:100,code:'LM-COD-TEST',status:'Pending',payment:'Unpaid',subtotal,shipping_fee:subtotal>=500000?0:30000,total:subtotal+(subtotal>=500000?0:30000),shipping_name:data.shipping.name,shipping_email:data.shipping.email,shipping_phone:data.shipping.phone,shipping_address:data.shipping.address,items:data.items.map((i:any)=>({...i,...variants.find(v=>v.id===i.variant_id),name:product.name,price:product.price}))};
+            if(checkoutAttempts===1)throw new TypeError('Connection lost');
+            return new Response(JSON.stringify(placed));
+        }
+        throw new Error('Shopping must not write management APIs: '+path);
     }
     reads.push(path);
     const body = path === 'bootstrap' ? { user, demo: false } : path === 'dashboard' ? { counts: { products: 1 }, limited: true, categories: [] } :
         path === 'products' ? (user.role === 'Guest' ? [product] : [product, { ...product, id: 2, name: 'Draft Shirt', status: 'Draft' }]) :
-        path === 'products/1' ? { ...product, variants: variants.map(v => user.role === 'Guest' ? { id: v.id, sku: v.sku, size: v.size, color: v.color, available: !unavailable && v.available } : { ...v, available: !unavailable && v.available }) } : [];
+        path === 'products/1' ? { ...product, variants: variants.map(v => user.role === 'Guest' ? { id: v.id, sku: v.sku, size: v.size, color: v.color, available: !unavailable && v.available } : { ...v, available: !unavailable && v.available }) } :
+        path === 'shop-policy' ? {shipping_fee:30000,free_shipping_threshold:500000,support_email:'',support_phone:''} : path === 'checkout/address' ? null : path === 'my-orders' ? (placed?[placed]:[]) : path === 'my-orders/100' ? placed : [];
     return new Response(JSON.stringify(path === 'products/1' && detailFails ? { error: 'Product temporarily unavailable' } : body), { status: path === 'products/1' && detailFails ? 503 : 200 });
 };
 const { createRoot } = await import('react-dom/client');
@@ -103,24 +120,23 @@ try {
         assert.equal(document.querySelector<HTMLButtonElement>('button[aria-label="Tăng số lượng SHIRT-M-BEIGE"]')!.disabled, true);
         await input('input[aria-label="Số lượng SHIRT-M-BEIGE"]', '3');
         await click('button[aria-label="Xóa SHIRT-L-BEIGE khỏi giỏ"]'); total(750000);
-        await click('.checkout-link'); total(750000);
+        await click('.checkout-link');
+        assert.equal(document.querySelector('.shopping-summary .shopping-subtotal strong')?.textContent,'Chưa xác nhận');
         const form = document.querySelector<HTMLFormElement>('.checkout-form')!;
         assert.equal(form.checkValidity(), false, 'Delivery address is required');
         await input('textarea[name="address"]', '     ');
         await click('.checkout-review');
         assert.equal(document.querySelector('.checkout-reviewed'), null, 'Whitespace-only delivery addresses are rejected');
         await input('textarea[name="address"]', '123 Test Street');
-        await click('input[name="payment"][value="card"]');
         await click('.checkout-review');
-        assert.ok(document.querySelector('.checkout-reviewed')?.textContent?.includes('Thẻ ngân hàng'));
+        assert.ok(document.querySelector('.checkout-reviewed')?.textContent?.includes('Chưa thu tiền trực tuyến'));
         assert.ok(document.querySelector('.checkout-reviewed')?.textContent?.includes(money(750000)));
-        assert.equal(writes.length, 0, 'Preview must not write to any API');
+        assert.equal(writes.includes('checkout'), false, 'Review alone must not create an order');
         await input('textarea[name="address"]', '456 New Street');
         assert.equal(document.querySelector('.checkout-reviewed'), null, 'Edited details invalidate the previous review');
-        await click('input[name="payment"][value="transfer"]'); await click('.checkout-review');
-        assert.ok(document.querySelector('.checkout-reviewed')?.textContent?.includes('Chuyển khoản ngân hàng'));
-        await click('input[name="payment"][value="cod"]'); await click('.checkout-review');
-        assert.ok(document.querySelector('.checkout-reviewed')?.textContent?.includes('Thanh toán khi nhận hàng'));
+        await click('.checkout-review');
+        assert.equal(document.querySelector<HTMLButtonElement>('.checkout-place')!.disabled,true,'Policy acceptance required');
+        assert.ok(document.querySelector('.checkout-form')?.textContent?.includes('Thanh toán khi nhận hàng'));
 
         await unmount(); await mount(role, id);
         await click('.sidebar-nav button[title="Giỏ hàng"]'); total(750000);
@@ -154,9 +170,19 @@ try {
     window.sessionStorage.setItem('lumina.cart.v1.201', '[null,{"quantity":-1}]');
     await mount('Guest', 201); await click('.sidebar-nav button[title="Giỏ hàng"]');
     assert.ok(document.querySelector('.shopping-empty'), 'Invalid stored carts are ignored');
-    assert.equal(writes.length, 0);
+    await click('.shopping-empty .primary');await add();
+    await click('.sidebar-nav button[title="Giỏ hàng"]');await click('.checkout-link');
+    await input('textarea[name="address"]','123 Checkout Street');await click('.checkout-review');
+    await click('.checkout-form input[type="checkbox"]');await click('.checkout-place');
+    assert.ok(document.querySelector('[role="alert"]')?.textContent?.includes('Connection lost'));
+    assert.equal(document.querySelectorAll('.cart-item').length,0,'Checkout still mounted for retry');
+    await click('.checkout-place');
+    assert.equal(checkoutBodies.length,2);assert.deepEqual(checkoutBodies[0],checkoutBodies[1],'Network retry reuses exact payload/key');
+    assert.equal(window.location.hash,'#my-orders/100');assert.ok(document.querySelector('[role="dialog"]')?.textContent?.includes('LM-COD-TEST'));
+    await click('.modal header button');await click('.sidebar-nav button[title="Giỏ hàng"]');assert.ok(document.querySelector('.shopping-empty'),'Successful order clears cart');
+    assert.equal(writes.filter(p=>p!=='checkout/quote'&&p!=='checkout').length,0);
     assert.equal(reads.some(path => ['cart', 'checkout', 'inventory', 'orders', 'customers'].includes(path)), false, 'Shopping must not require management APIs');
-    console.log('Passed: stock availability, API retry, invalid storage, no order/payment/inventory writes.');
+    console.log('Passed: stock availability, API retry, invalid storage, COD review, policy consent, network retry, order navigation and cart clearing.');
 } finally {
     if (root) await unmount();
     dom.window.close();

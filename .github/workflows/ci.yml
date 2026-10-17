@@ -15,4 +15,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run test:embedded
+      - run: npm run test:shopping
+      - run: npm run test:navigation
+      - run: npm run test:request-url
       - run: npm audit --omit=dev --audit-level=high
