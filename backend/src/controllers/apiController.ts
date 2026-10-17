@@ -1,6 +1,7 @@
 ﻿import * as systemModel from '../models/systemModel.js';
-import { env, config } from '../config/runtime.js';
+import { env } from '../config/runtime.js';
 import { checkoutQuote, checkoutAddress, placeCheckout, myOrders, cancelMyOrder } from '../services/shoppingService.js';
+import { publicProducts, publicMedia, shopPolicy } from '../services/storeService.js';
 import { z } from 'zod';
 import sharp from 'sharp';
 import { entities, Entity } from '../../../shared/entities.js';
@@ -20,6 +21,22 @@ export async function handle(req: Request) {
         if(path.length>3) throw new AppError(404,'Page Not Found');
         if((Object.hasOwn(entities,resource) || resource==='orders' || resource==='my-orders') && arg && (!/^[1-9][0-9]*$/.test(arg) || !Number.isSafeInteger(Number(arg)) || Number(arg)>2147483647)) throw new AppError(400,'ID không hợp lệ.');
         if(resource==='media' && arg && !/^[a-f0-9]{64}\.(png|jpg)$/.test(arg)) throw new AppError(404,'Không tìm thấy tệp.');
+        // Public read-only storefront is separate from all management APIs.
+        if(resource==='store') {
+            if(req.method!=='GET')throw new AppError(405,'Cửa hàng công khai chỉ hỗ trợ xem thông tin.');
+            if(arg==='policy'&&!extra)return response(shopPolicy());
+            if(arg==='products') {
+                if(extra&&(!/^[1-9][0-9]*$/.test(extra)||!Number.isSafeInteger(Number(extra))||Number(extra)>2147483647))throw new AppError(400,'ID không hợp lệ.');
+                return response(await publicProducts(extra?Number(extra):undefined));
+            }
+            if(arg==='media'&&extra) {
+                await publicMedia(extra);
+                const obj=await env.BUCKET.get('uploads/'+extra);
+                if(!obj)throw new AppError(404,'Không tìm thấy ảnh sản phẩm.');
+                return new Response(obj.body,{headers:{...securityHeaders,'Content-Type':obj.httpMetadata?.contentType||'application/octet-stream'}});
+            }
+            throw new AppError(404,'Không tìm thấy trang cửa hàng.');
+        }
         const user = await currentUser(req);
         const method = req.method;
         const write = !['GET', 'HEAD'].includes(method);
@@ -38,7 +55,7 @@ export async function handle(req: Request) {
         if (resource === 'dashboard' && method === 'GET')
             return response(await dashboard(user));
         if (resource === 'shop-policy' && !arg && method === 'GET')
-            return response({shipping_fee:config.shippingFee,free_shipping_threshold:config.freeShippingThreshold,support_email:config.supportEmail,support_phone:config.supportPhone});
+            return response(shopPolicy());
         if (resource === 'checkout' && !extra) {
             if (arg === 'address' && method === 'GET') return response(await checkoutAddress(user));
             if (arg === 'quote' && method === 'POST') return response(await checkoutQuote(user,await req.json()));

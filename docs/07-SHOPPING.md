@@ -1,5 +1,7 @@
 # Mua hàng COD, đơn cá nhân và chính sách
 
+**Giao diện mới:** người chưa login xem trang chủ/catalog/chi tiết/chính sách công khai; thêm giỏ và mua yêu cầu login. Tài khoản role Guest dùng storefront riêng, không còn workspace quản lý. Admin/Employee giữ workspace theo quyền. Giữ tên role Guest; không có migration mới cho phần giao diện công khai. Xem [08-STOREFRONT.md](08-STOREFRONT.md).
+
 ## Cập nhật database đang có
 
 Phiên bản này cần migration `002_customer_checkout.sql`. Migration thêm cột và index, không xóa bảng/dữ liệu cũ. Trước khi chạy trên Supabase chung, người quản trị backup và dùng connection quản trị của đúng project/schema:
@@ -83,6 +85,7 @@ Giỏ vẫn dùng state + sessionStorage theo user/tab, không đồng bộ thi�
 
 ```sh
 npm run test:shopping
+npm run test:storefront
 npm run test:navigation
 npm run test:checkout
 npm run test:embedded
@@ -90,4 +93,4 @@ npm run test:embedded
 
 Shopping/navigation dùng jsdom và API giả lập. Checkout/embedded dùng PGlite tạm, không dùng Supabase/.env thật. Các case gồm quyền chủ sở hữu, CSRF, giá đổi, tồn thiếu, payload giả total/role, phí ship, snapshot địa chỉ, retry đồng thời, mua món cuối và hủy lặp.
 
-Chưa có payment gateway, mã vận đơn, yêu cầu đổi trả tự động, giỏ backend, wishlist, review hay catalog công khai khi chưa login. Đăng ký vẫn Guest/Pending theo quy trình hiện tại.
+Đã có catalog công khai khi chưa login. Chưa có payment gateway, mã vận đơn, yêu cầu đổi trả tự động, giỏ backend, wishlist hoặc review. Đăng ký vẫn Guest/Pending theo quy trình hiện tại.

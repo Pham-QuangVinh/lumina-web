@@ -1,5 +1,7 @@
 # Cài đặt và chạy với VS Code trên Windows
 
+**Luồng vào web:** mở URL local thấy trang chủ mua sắm công khai. Chọn Đăng nhập khi cần thêm giỏ/mua hoặc vào workspace; role Guest dùng storefront riêng, Admin/Employee dùng giao diện quản lý theo quyền. Không cần migration mới cho storefront nếu đã có schema checkout 002. Xem [08-STOREFRONT.md](08-STOREFRONT.md).
+
 ## 1. Tải phần mềm
 
 - [Visual Studio Code](https://code.visualstudio.com/download): chọn Windows installer rồi cài.

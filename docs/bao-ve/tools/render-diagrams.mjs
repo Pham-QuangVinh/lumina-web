@@ -21,10 +21,10 @@ function line(points,color='#64748b'){
 }
 await png('01-kien-truc','01 / KIẾN TRÚC HỆ THỐNG','MVC + Service • API khách kiểm ownership; API nội bộ kiểm permission • Cùng database',1800,1050,
  line([[480,250],[680,250]])+line([[1100,250],[1300,250]])+line([[1510,340],[1510,460]])+line([[1300,550],[1100,550]])+line([[680,550],[480,550]])+line([[890,640],[890,785]])+
- flowBox(60,160,420,180,'REACT SPA',['Products / giỏ / checkout COD','Đơn của tôi / chính sách','Orders và quản lý nội bộ'])+
+ flowBox(60,160,420,180,'REACT SPA',['Public / Guest: storefront','Login Admin/Employee: workspace','Giỏ / checkout / đơn cá nhân'])+
  flowBox(680,160,420,180,'ADAPTER / DISPATCH',['Node local hoặc Vercel','Origin, session, CSRF','Body limit, request ID'])+
  flowBox(1300,160,420,180,'CONTROLLER',['HTTP resource / method','Gọi Service / trả JSON'])+
- flowBox(1300,460,420,180,'SERVICE',['Auth / catalog / business','Shopping: quote, đặt COD','Ownership + idempotency'])+
+ flowBox(1300,460,420,180,'SERVICE',['Store: Active-only / ảnh công bố','Auth / business / shopping','RBAC + ownership + idempotency'])+
  flowBox(680,460,420,180,'MODEL / PG',['SQL parameters + transaction','Advisory lock + constraints','Revision + checkout key'])+
  flowBox(60,460,420,180,'POSTGRESQL / SUPABASE',['Orders + snapshot giao hàng','Customers gắn user','Thông báo riêng'],colors.system)+
  flowBox(680,785,620,145,'DỊCH VỤ NGOÀI',['Ảnh: Sharp + Supabase private Storage','Email reset: Nodemailer / SMTP nếu cấu hình'],colors.system));
@@ -46,11 +46,12 @@ await png('04-trang-thai-don','04 / TRẠNG THÁI ĐƠN HÀNG','Khách chỉ t�
  flowBox(60,170,310,170,'PENDING',['COD: Unpaid / trừ kho','Được sửa items'])+flowBox(480,170,310,170,'CONFIRMED',['Nhân viên xác nhận','Được sửa items'])+flowBox(900,170,310,170,'PROCESSING',['Đang chuẩn bị hàng','Không sửa items'])+flowBox(1320,170,310,170,'SHIPPED',['Đang giao hàng','Không được hủy'])+
  flowBox(480,550,730,190,'CANCELLED / HOÀN KHO',['Pending/Unpaid: chủ đơn hoặc nhân viên','Confirmed/Processing: nhân viên theo quy trình','Transaction + revision; hủy lặp không hoàn kho lần hai'],'#c2414b')+flowBox(1320,550,390,190,'COMPLETED',['Nhân viên xác nhận','payment phải Paid','Không sửa tiếp'],colors.system)+text(60,830,'Giá vận chuyển và địa chỉ được lưu trên đơn; cập nhật hồ sơ không thay lịch sử nhận hàng.',24));
 
-await png('06-phan-quyen-va-shopping','06 / PHÂN QUYỀN VÀ LUỒNG MUA HÀNG','Không cấp Orders nội bộ cho Guest • Policy: COD / 30.000đ / free từ 500.000đ / liên hệ đổi trả 7 ngày',1800,1020,
- line([[480,245],[680,245]])+line([[1100,245],[1300,245]])+line([[1510,330],[1510,470]])+line([[1300,555],[1100,555]])+line([[680,555],[480,555]])+
- flowBox(60,160,420,170,'CẢ BA ROLE ACTIVE',['Có product.view','Giỏ và báo giá checkout','Đồng ý chính sách mua hàng'])+flowBox(680,160,420,170,'POST checkout',['Session + CSRF + Zod','Giá DB, tồn, phí, UUID retry','Tạo COD Pending/Unpaid'])+flowBox(1300,160,420,170,'CÙNG ORDERS / KHO',['buyer_id là chủ đơn','shipping_* giữ snapshot','target_user_id cho thông báo'])+
- flowBox(1300,470,420,170,'ĐƠN CỦA TÔI',['GET lọc theo session user','Đoán id người khác: 404','Tự hủy Pending / Unpaid'])+flowBox(680,470,420,170,'EMPLOYEE / ADMIN',['Orders nội bộ có permission','Xem snapshot nhận hàng','Chuyển trạng thái và sửa items'])+flowBox(60,470,420,170,'GUEST KHÔNG ĐƯỢC',['Xem Orders / Customers nội bộ','Tự đặt Paid hoặc sửa total','Xem đơn / thông báo của người khác'],'#c2414b')+
- flowBox(60,790,1660,125,'GIỚI HẠN HIỆN TẠI',['Chưa payment gateway, vận đơn, workflow đổi trả/hoàn tiền; giỏ chưa đồng bộ server/thiết bị.'],colors.plain));
+await png('06-phan-quyen-va-shopping','06 / STOREFRONT, ĐĂNG NHẬP VÀ PHÂN QUYỀN','Giữ role Guest • Khách vãng lai là user null • Không đổi schema / không mở bucket public',1800,1280,
+ line([[480,245],[680,245]])+line([[1100,245],[1300,245]])+line([[1510,330],[1510,490]])+line([[1510,330],[1510,410],[890,410],[890,490]])+line([[1510,660],[1510,820]])+
+ flowBox(60,160,420,170,'MỞ LINK / CHƯA LOGIN',['Trang chủ mua sắm công khai','Xem catalog / chi tiết / chính sách','Không thấy chức năng quản lý'])+flowBox(680,160,420,170,'GET /store/*',['Chỉ Product Active + safe fields','Ảnh chỉ khi Active tham chiếu','Thêm giỏ / mua cần đăng nhập'])+flowBox(1300,160,420,170,'ĐĂNG NHẬP',['Session cookie + CSRF','Role lấy từ database','Không tự chọn quyền qua URL'])+
+ flowBox(1300,490,420,170,'ROLE GUEST',['Giữ shell mua sắm riêng','Tiếp tục chọn sản phẩm','Giỏ / COD / đơn / hồ sơ cá nhân'])+flowBox(680,490,420,170,'ADMIN / EMPLOYEE',['Chuyển về workspace','Menu và API theo permission','Không dùng shell Guest'])+flowBox(60,490,420,170,'PHẦN NỘI BỘ ĐƯỢC BẢO VỆ',['Chưa login gọi API private: 401','Guest không quyền quản lý: 403','UI ẩn không thay thế RBAC'],'#c2414b')+
+ flowBox(1300,820,420,170,'ĐẶT COD / ĐƠN CỦA TÔI',['Quote kiểm giá / tồn / phí','Place có CSRF + idempotency','Own-order lọc buyer từ session'])+
+ flowBox(60,1080,1660,125,'LOGOUT VỀ TRANG CHỦ',['Chưa login mở giỏ / đơn / hồ sơ: yêu cầu đăng nhập; không hiển thị dữ liệu tài khoản trước.'],colors.system));
 
 const nodes=[],edges=[];
 const n=(id,x,y,group,fields,h=210)=>nodes.push({id,x,y,w:440,h,group,fields});

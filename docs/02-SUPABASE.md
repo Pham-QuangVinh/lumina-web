@@ -1,5 +1,7 @@
 # Database PostgreSQL và lưu ảnh miễn phí trên Supabase
 
+**Storefront công khai không cần đổi quyền Supabase:** giữ schema và bucket private. Backend chỉ phục vụ ảnh qua `/api/store/media/:key` khi được sản phẩm Active tham chiếu; `/api/media/:key` và ảnh hồ sơ vẫn cần session. Không tạo policy bucket public để mở trang chủ. Không có migration mới ngoài checkout 002 cho thay đổi giao diện này.
+
 **Nâng cấp từ bản trước:** checkout COD cần `002_customer_checkout.sql`. Backup, dùng connection quản trị chạy `npm run db:migrate`, sau đó `npm run db:role`, rồi chuyển lại runtime connection và restart/redeploy. Không seed lại dữ liệu hiện có. Migration thêm liên kết customer–user, buyer trên order, snapshot giao hàng, phí và khóa retry; hướng dẫn tại [07-SHOPPING.md](07-SHOPPING.md).
 
 ## 1. Tạo project

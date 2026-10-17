@@ -87,7 +87,8 @@ function total(expected: number) {
 async function unmount() { await flush(() => root.unmount()); }
 
 try {
-    for (const [index, role] of ['Admin', 'Employee', 'Guest'].entries()) {
+    // Staff workspace shopping; anonymous/Guest storefront is covered in storefront.tsx.
+    for (const [index, role] of ['Admin', 'Employee'].entries()) {
         const id = index + 1;
         await mount(role, id);
         assert.ok(document.querySelector('.sidebar-nav button[title="Giỏ hàng"]'), `${role} cart access`);
@@ -149,26 +150,26 @@ try {
         assert.equal(document.querySelectorAll('[role="dialog"]').length, 1);
         await click('.modal .primary');
         await unmount();
-        await mount('Guest', id + 100);
+        await mount('Employee', id + 100);
         await click('.sidebar-nav button[title="Giỏ hàng"]');
         assert.ok(document.querySelector('.shopping-empty'), 'A different account must not see the previous cart');
         await unmount();
         console.log(`Passed ${role}: variants, merge, quantities, totals, checkout, payment previews, persistence, account isolation.`);
     }
-    await mount('Guest', 200);
+    await mount('Employee', 200);
     unavailable = true;
-    await click('button[title="Thêm vào giỏ hàng"]');
+    await click('button[aria-label="Thêm Linen Shirt vào giỏ hàng"]');
     assert.equal(document.querySelector<HTMLButtonElement>('.modal .primary')!.disabled, true);
     await click('.modal header button');
     unavailable = false; detailFails = true;
-    await click('button[title="Thêm vào giỏ hàng"]');
+    await click('button[aria-label="Thêm Linen Shirt vào giỏ hàng"]');
     assert.ok(document.querySelector('[role="alert"]')?.textContent?.includes('Product temporarily unavailable'));
     detailFails = false;
     await click('.modal > .btn');
     await click('.modal .primary');
     await unmount();
     window.sessionStorage.setItem('lumina.cart.v1.201', '[null,{"quantity":-1}]');
-    await mount('Guest', 201); await click('.sidebar-nav button[title="Giỏ hàng"]');
+    await mount('Employee', 201); await click('.sidebar-nav button[title="Giỏ hàng"]');
     assert.ok(document.querySelector('.shopping-empty'), 'Invalid stored carts are ignored');
     await click('.shopping-empty .primary');await add();
     await click('.sidebar-nav button[title="Giỏ hàng"]');await click('.checkout-link');

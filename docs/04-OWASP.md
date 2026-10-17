@@ -2,6 +2,8 @@
 
 ## Bổ sung checkout COD
 
+**Storefront công khai:** GET `/api/store/products`, chi tiết, policy và ảnh sản phẩm Active được đọc khi chưa login; các API private vẫn yêu cầu session. Projection công khai loại cost/supplier/số lượng kho/threshold. Bucket private giữ nguyên; `/api/store/media/:key` chỉ mở ảnh được tham chiếu bởi sản phẩm Active, không mở avatar hoặc file bất kỳ. Test phương thức ghi public → 405, Draft/Archived/file chưa công bố → 404, API quản lý chưa login → 401. UI Guest không gọi/load workspace; bảo vệ backend vẫn bắt buộc, không chỉ ẩn menu.
+
 Migration `002_customer_checkout.sql` thêm liên kết chủ sở hữu đơn và thông báo riêng. Kiểm tra Guest A không đọc/hủy đơn, đọc/đánh dấu thông báo của Guest B (404), nhưng vẫn bị 403 khi gọi Orders nội bộ. Quote/place/cancel cần session và CSRF. Client không được tự chọn total/buyer/payment; backend kiểm giá/tồn. Kiểm tra POST lặp cùng idempotency key chỉ tạo một đơn và trừ kho một lần; hủy lặp không hoàn kho lặp. Chạy `npm run test:checkout` trên DB tạm. Hướng dẫn chi tiết và giới hạn tại [07-SHOPPING.md](07-SHOPPING.md).
 
 Source đã có các biện pháp nền tảng để bạn kiểm thử trên ứng dụng của mình. Đây không phải chứng nhận vượt toàn bộ OWASP, pentest hoàn chỉnh hoặc cam kết an toàn tuyệt đối. OWASP Top 10 là danh sách nhóm rủi ro, không phải bộ test pass/fail chỉ bằng một scanner.

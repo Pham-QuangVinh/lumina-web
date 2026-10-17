@@ -2,6 +2,8 @@
 
 %% 1. Kiến trúc
 flowchart LR
+  P[Khách vãng lai / Guest storefront] --> R[GET store/products, policy, ảnh Active]
+  R --> C
   V[React SPA] --> A[API dispatch: session, CSRF, request validation]
   A --> C[Controller]
   C --> S[Service: catalog, business, shopping]
@@ -169,3 +171,19 @@ flowchart LR
   Q --> S
   S --> O
   O --> C[Khách chỉ tự hủy Pending / Unpaid; hoàn kho một lần]
+
+%% 7. Trang chủ công khai và phân nhánh sau đăng nhập (không đổi role Guest)
+flowchart TD
+  A[Mở link, chưa đăng nhập] --> H[Storefront: home / catalog / chi tiết / chính sách]
+  H --> V[GET store/*: whitelist, Active-only]
+  H --> B[Thêm giỏ / mua / xem dữ liệu cá nhân]
+  B --> L[Đăng nhập]
+  L --> R{Role từ session DB}
+  R -->|Guest| G[Giữ shell mua sắm; tiếp tục sản phẩm đang chọn]
+  R -->|Admin / Employee| W[Workspace với permission]
+  G --> C[Giỏ / checkout COD / đơn cá nhân / hồ sơ]
+  C --> O[Ownership + session + CSRF tại API]
+  W --> P[API nội bộ kiểm RBAC]
+  G --> X[Logout]
+  W --> X
+  X --> H

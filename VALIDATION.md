@@ -1,5 +1,16 @@
 # Kết quả kiểm thử
 
+## Storefront công khai và giao diện Guest — 17/10/2026
+
+- Build/typecheck và `test:embedded` đạt: 183 integration + 74 checkout/public-store API + 9 production + 7 DB role = 273 lượt ghi nhận, kèm assertion bổ sung.
+- `test:storefront` đạt: trang chủ không cần login, chi tiết và policy, thêm giỏ chuyển login, tiếp tục chọn hàng sau login, Guest COD/hủy, logout isolation, filter và Admin/Employee vào workspace đúng quyền.
+- `test:shopping` kiểm tra shopping trong workspace Admin/Employee; coverage Guest chuyển sang `test:storefront` để kiểm tra đúng giao diện mới. Navigation và 55 request URL checks đạt.
+- API public kiểm: projection không dữ liệu nội bộ, không Draft/Archived, media chỉ khi Active tham chiếu, file private/avatar không tự được public, method/ID sai và API riêng vẫn 401.
+- Đã xem ảnh chụp Edge headless desktop và mobile thật 390px với dữ liệu giả lập; mobile có innerWidth/bodyWidth/rootWidth đều 390px, không tràn ngang. Chưa coi là visual QA toàn bộ phiên mua hàng trên Supabase/Vercel live.
+- Không đổi role Guest thành Customer, không sửa schema hoặc apply migration mới. Bundle frontend khoảng 723 kB (gzip khoảng 210 kB), vẫn có cảnh báo chunk >500 kB. Không chạy audit mới.
+- CI bổ sung `npm run test:storefront`.
+- Smoke test chỉ đọc với cấu hình Supabase hiện có qua backend tạm cổng 3210: public catalog 200 (96 sản phẩm tại lúc kiểm tra, không có trường nội bộ), public policy 200, Users chưa login 401. Backend tạm đã dừng, không thay server người dùng hoặc ghi dữ liệu cloud. Không có ảnh upload được công bố trong dữ liệu kiểm tra nên chưa xác minh Storage live; phần media được kiểm thử bằng file local/database tạm.
+
 ## Cập nhật checkout COD — 17/10/2026
 
 ### Xác minh sau khi người dùng nâng cấp Supabase

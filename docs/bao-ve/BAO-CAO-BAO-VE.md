@@ -8,6 +8,10 @@ Ngày cập nhật: **17/10/2026**, gồm phiên bản checkout COD và migratio
 
 **Tên đề tài phù hợp:** “Website quản lý cửa hàng thời trang LUMINA FASHION và đặt hàng COD với phân quyền, quản lý tồn kho”. Không khẳng định có thanh toán online, tích hợp vận chuyển hoặc đổi trả tự động.
 
+**Giao diện hiện tại:** khách chưa đăng nhập mở link thấy storefront công khai; xem sản phẩm/chi tiết/chính sách không cần tài khoản, thêm giỏ/mua cần login. Role Guest đã đăng nhập dùng cùng shell mua sắm riêng, không render workspace hoặc tải nền module quản lý. Admin/Employee login vào workspace theo quyền. Tên role Guest được giữ nguyên; khách vãng lai user null không phải một role mới. Không cần migration bổ sung cho storefront. Xem [08-STOREFRONT.md](../08-STOREFRONT.md).
+
+Kiểm chứng storefront: build, 273 lượt embedded (183 integration + 74 checkout/public API + 9 production + 7 DB role), UI storefront/shopping/navigation và 55 URL checks đạt. Đã xem desktop/mobile 390px bằng Edge với dữ liệu giả lập, và smoke test chỉ đọc catalog/policy công khai trên cấu hình Supabase (200), Users chưa login (401). Không tạo đơn thử hoặc đổi dữ liệu cloud; Storage live chưa được xác minh do không có ảnh upload được công bố trong dữ liệu kiểm tra.
+
 ## 2. Công nghệ, công cụ và thư viện
 
 Phiên bản dưới đây là **khai báo trong `package.json`**, không phải khẳng định phiên bản thực tế đang được cài hoặc đang chạy trên cloud. Dấu `^` cho phép thay đổi trong phạm vi tương thích theo semver.
@@ -46,6 +50,8 @@ Không thể suy ra tác giả ban đầu, giấy phép hay mức độ tự vi�
 |---|---|---|
 | `frontend/src/main.tsx` | Khởi tạo React | Entry frontend |
 | `frontend/src/App.tsx` | Bootstrap, trạng thái user, menu, điều hướng hash | `#products`, `#orders/12`; không dùng React Router |
+| `frontend/src/components/lumina/storefront.tsx` | Shell mua sắm riêng cho khách vãng lai và Guest | Home, card grid, filters, login gate, đơn/hồ sơ cá nhân |
+| `backend/src/services/storeService.ts`, `models/storeModel.ts` | Projection công khai và điều kiện công bố ảnh | Active-only, không cost/supplier/số lượng kho |
 | `frontend/src/components/lumina/` | Các View | Auth, dashboard, CRUD, inventory, orders, reports, shopping |
 | `frontend/src/styles.css` | CSS ứng dụng | Layout, responsive, component styles |
 | `frontend/src/lib/client.ts` | Wrapper gọi API, CSRF, format tiền/ngày, CSV | `fetch('/api/...')` |
@@ -82,11 +88,11 @@ Không thể suy ra tác giả ban đầu, giấy phép hay mức độ tự vi�
 
 1. Trình duyệt tải HTML/CSS/JS; React gọi `GET /api/bootstrap`.
 2. Backend tìm cookie `lumina_session`; SHA-256 token để tra session trong DB; kiểm tra session còn hạn và user Active; nạp role/permissions.
-3. Chưa đăng nhập: bootstrap trả user null, frontend hiện màn hình auth.
+3. Chưa đăng nhập: bootstrap trả user null, frontend hiện trang chủ mua sắm và tải catalog công khai. Bấm Đăng nhập hoặc thêm giỏ/mua mới mở form auth; chính sách và chi tiết được xem công khai.
 4. Người dùng gửi `POST /api/auth/login` với username/email, password, remember.
 5. Backend kiểm tra rate limit IP, input, mật khẩu PBKDF2, thời gian khóa và trạng thái tài khoản.
 6. Thành công: tạo token ngẫu nhiên 32 byte, lưu **hash token** vào DB cùng CSRF token và expiry; trả cookie HttpOnly, SameSite=Lax, Secure khi HTTPS.
-7. Frontend gọi lại bootstrap, lưu user vào state và CSRF vào biến trong module; menu hiển thị theo permissions.
+7. Frontend gọi lại bootstrap, lưu user/CSRF. Guest ở storefront và có thể tiếp tục sản phẩm đang chọn; Admin/Employee được điều hướng về workspace theo permissions.
 8. Request ghi gửi `X-CSRF-Token`; backend xác thực và phân quyền lại, không tin quyền do UI cung cấp.
 
 Session thường có hạn DB 8 giờ; remember 30 ngày và có Max-Age cookie. Session không remember dùng cookie phiên trình duyệt, nhưng DB vẫn có expiry 8 giờ. Đây là opaque session, không phải JWT, không phải đăng nhập bằng Supabase Auth.
@@ -159,7 +165,7 @@ Ma trận dưới đây là **quyền mặc định khi khởi tạo**, không p
 | Chức năng | Admin | Employee mặc định | Guest mặc định |
 |---|---|---|---|
 | Đăng nhập/logout, profile, đổi mật khẩu | Có | Có | Có sau duyệt Active |
-| Dashboard | Đầy đủ | Dashboard nghiệp vụ | Giới hạn sản phẩm/danh mục |
+| Dashboard / shell | Workspace đầy đủ | Workspace nghiệp vụ | Storefront khách mua riêng, không hiện dashboard quản lý |
 | Xem sản phẩm | Có | Có | Chỉ Active; ẩn dữ liệu nội bộ |
 | Tạo/sửa/xóa sản phẩm | Có | Không mặc định | Không |
 | Thêm variant size/màu/SKU | Có | Không mặc định | Không |
@@ -182,6 +188,8 @@ Ma trận dưới đây là **quyền mặc định khi khởi tạo**, không p
 | Đặt COD, xem đơn của mình | Có, qua API khách riêng | Có, qua API khách riêng | Có, qua API khách riêng |
 | Tự hủy đơn của mình Pending/Unpaid | Có | Có | Có |
 | Chính sách và địa chỉ lần mua trước | Có | Có | Có |
+
+Khách chưa login (user null) xem home/catalog/chi tiết/chính sách và ảnh sản phẩm Active qua `/api/store/*`; thêm giỏ, checkout, hồ sơ, đơn cá nhân cần session. Không được mở các module Admin/Employee; backend vẫn từ chối API private độc lập với UI.
 
 ### Các chi tiết RBAC dễ nhầm
 
@@ -237,6 +245,8 @@ Các đường dẫn dưới đây có prefix `/api`; không phải tài liệu 
 | Method / endpoint | Công dụng | Quyền chính |
 |---|---|---|
 | GET /bootstrap | User hiện tại, csrf và cờ demo | Cho phép chưa login |
+| GET /store/products[/:id], /store/policy | Catalog Active/chi tiết và chính sách | Công khai chỉ đọc, projection whitelist |
+| GET /store/media/:key | Ảnh đang gắn sản phẩm Active | Công khai có kiểm tra tham chiếu; không mở bucket |
 | POST /auth/login, /register, /forgot, /reset | Auth công khai có giới hạn | Validate, origin/rate limit |
 | POST /auth/logout, /change-password | Kết thúc/đổi phiên | Session và CSRF |
 | GET /dashboard | Chỉ số theo role | Đã login |
@@ -363,7 +373,7 @@ Lần cập nhật 17/10/2026 đã chạy `test:embedded`: 183 integration + 53 
 34. **HttpOnly/Secure/SameSite có nghĩa gì?** JS không đọc cookie; cookie chỉ qua HTTPS khi có Secure; hạn chế gửi cross-site. Không loại trừ mọi loại tấn công.
 35. **Vì sao còn CSRF khi có cookie?** Browser tự gửi cookie nên cần chứng minh request ghi đến từ phiên/trang hợp lệ bằng token và kiểm origin.
 36. **Guest gọi API Admin trực tiếp thì sao?** Backend authorize trả 403, chưa login trả 401; ẩn menu không phải hàng rào duy nhất.
-37. **Guest có phải người chưa login?** Trong ứng dụng này Guest là role có tài khoản, phải Active và đăng nhập. Người chưa login chỉ có bootstrap/auth công khai.
+37. **Guest có phải người chưa login?** Role Guest vẫn là tài khoản Active đã đăng nhập. Khách vãng lai là user null, cũng có storefront để xem catalog/chi tiết/chính sách qua API public; muốn thêm giỏ/mua phải login.
 38. **Đăng ký có chọn Admin được không?** Không; service gán Guest+Pending và cần Admin duyệt.
 39. **Employee có thể xin mọi quyền bằng checkbox không?** Không; backend chặn nhóm Admin-only. Một số quyền sản phẩm có thể được Admin cấp thêm.
 40. **SQL injection bị ngăn thế nào?** Parameterized SQL cho dữ liệu; entity/column lấy allowlist; không ghép input tùy ý thành SQL.
@@ -383,7 +393,7 @@ Lần cập nhật 17/10/2026 đã chạy `test:embedded`: 183 integration + 53 
 51. **Có migration tự chạy trên mỗi request?** Không; chạy bằng script chủ động. Checksum giúp phát hiện file migration đã apply bị thay đổi.
 52. **Test có cần cloud thật không?** Embedded dùng PGlite tạm, hữu ích cho API/role/constraint; không chứng minh TLS/Storage/Vercel live đã đạt.
 53. **Build chạy là hết bug chưa?** Chưa; chỉ kiểm tra kiểu/bundle. Cần functional/security/integration và test người dùng.
-54. **Test suite có được CI chạy hết không?** CI chạy embedded (integration/checkout/production/DB role), shopping, navigation, request-url và audit. Script test:seed:fashion chưa được gọi riêng trong workflow.
+54. **Test suite có được CI chạy hết không?** CI chạy embedded (integration/checkout/public API/production/DB role), shopping, storefront, navigation, request-url và audit. Script test:seed:fashion chưa được gọi riêng trong workflow.
 55. **Guest có mua hàng thật không?** Có thể đặt đơn COD qua `/checkout` và xem đơn cá nhân qua `/my-orders`. Không được mở Orders nội bộ; không có thu tiền online.
 56. **Chọn Card có trừ thẻ không?** Không; chưa payment provider, webhook, xác minh giao dịch. Paid là trạng thái nghiệp vụ được người có quyền nhập.
 57. **Giỏ có tự kiểm tồn và cập nhật giá liên tục không?** Giỏ giữ snapshot; checkout quote lấy giá/tồn mới, place kiểm lại, giá/phí đổi thì 409 yêu cầu xem lại. Quote không giữ hàng.
@@ -395,13 +405,13 @@ Lần cập nhật 17/10/2026 đã chạy `test:embedded`: 183 integration + 53 
 
 ## 12. Kịch bản demo gợi ý 8–12 phút
 
-1. Giới thiệu bài toán và sơ đồ kiến trúc; phân biệt Orders nội bộ với checkout COD và API đơn cá nhân.
+1. Mở link khi chưa login: home, tìm/lọc sản phẩm, xem chi tiết/chính sách; bấm thêm giỏ sẽ yêu cầu đăng nhập. Giới thiệu sơ đồ phân chia storefront với workspace và API public/private.
 2. Admin: sản phẩm → thêm variant → nhập kho; cho thấy SKU/size/màu và lịch sử.
 3. Employee: chọn customer đã có → tạo order với số lượng nhỏ → quan sát kho giảm ngay.
 4. Sửa items ở Pending/Confirmed; cho thấy tổng/kho đổi cùng nhau.
 5. Dùng một đơn riêng để hủy → kho hoàn; một đơn khác theo đủ trạng thái → Paid+Completed.
 6. Admin mở report, lọc ngày, export CSV; giải thích ngày tạo đơn và tồn hiện tại.
-7. Guest: lọc sản phẩm, thêm giỏ, nhập địa chỉ, đọc chính sách, xác nhận giá/phí và đặt COD; xem Đơn của tôi, dùng một đơn Pending riêng để thử hủy/hoàn kho.
+7. Login Guest: vẫn là giao diện mua sắm, không có sidebar quản lý; chọn biến thể, nhập địa chỉ, xác nhận COD, xem Đơn của tôi và thử hủy trên dữ liệu demo cho phép. Logout trở về home; login Admin/Employee vào workspace.
 8. Dùng Network minh họa Guest gọi `/api/users` hoặc `/api/roles` → 403; logout gọi protected endpoint → 401. Chỉ demo trên môi trường/dữ liệu cho phép.
 9. Nếu đủ thời gian: đăng ký → Guest Pending → Admin duyệt; mở Activity Logs đối chiếu.
 

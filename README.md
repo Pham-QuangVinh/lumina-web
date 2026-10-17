@@ -1,5 +1,7 @@
 # LUMINA FASHION
 
+**Trang mua sắm:** mở link web sẽ thấy trang chủ và sản phẩm ngay khi chưa đăng nhập. Thêm giỏ/mua hàng cần login. Role Guest dùng giao diện khách mua riêng; Admin/Employee vào workspace theo quyền. Giữ tên role Guest, không đổi thành Customer. Xem [Storefront và phân chia giao diện](docs/08-STOREFRONT.md). Phần storefront không cần migration mới.
+
 **Cập nhật mua hàng COD:** nếu đang dùng database từ phiên bản trước, người quản trị chạy `npm run db:migrate` rồi `npm run db:role` bằng connection quản trị trước khi chạy code mới. Không seed lại. Đọc [luồng COD và chính sách](docs/07-SHOPPING.md).
 
 Website quản lý cửa hàng thời trang: sản phẩm và biến thể size/màu, kho, đơn hàng, khách hàng, nhà cung cấp, nhân viên, tài khoản, phân quyền và báo cáo.
@@ -170,7 +172,7 @@ npm run dev
 
 Mở **[http://localhost:5173](http://localhost:5173)**. Vite phục vụ giao diện và proxy `/api` đến `http://127.0.0.1:3000`.
 
-- Đăng nhập bằng **tài khoản LUMINA hiện có trong database**, với mật khẩu hiện tại. Chuyển máy không tạo tài khoản/mật khẩu mặc định mới.
+- Trang chủ mua sắm mở ngay. Chọn **Đăng nhập** và dùng tài khoản LUMINA hiện có: Guest vào giao diện khách mua, Admin/Employee vào workspace. Chuyển máy không tạo tài khoản/mật khẩu mặc định mới.
 - Đổi `INIT_ADMIN_PASSWORD` không đổi mật khẩu Admin đã tồn tại.
 - Tài khoản tự đăng ký là Guest/Pending, cần Admin duyệt Active trước khi đăng nhập.
 - Giữ cả hai terminal mở; dừng bằng `Ctrl+C` ở từng terminal.
@@ -232,6 +234,7 @@ Tất cả lệnh chạy tại thư mục chứa `package.json`.
 | `npm run db:import -- PATH_TO_SQLITE` | Chuyển dữ liệu SQLite theo quy trình riêng, không dùng để chạy với DB hiện có |
 | `npm run test:embedded` | Build và test API/production/quyền DB với database tạm |
 | `npm run test:shopping` | Kiểm tra UI giỏ/checkout với API giả lập |
+| `npm run test:storefront` | Kiểm tra trang công khai, yêu cầu login khi mua và giao diện theo role |
 | `npm run test:checkout` | Kiểm tra COD, quyền đơn cá nhân, retry và tồn kho bằng DB tạm |
 | `npm run test:navigation` | Kiểm tra điều hướng với API giả lập |
 | `npm run test:request-url` | Kiểm tra URL/origin local |
@@ -323,6 +326,7 @@ Admin quản trị toàn hệ thống; Employee mặc định xử lý kho/đơn
 - [Troubleshooting, chuyển dữ liệu và backup](docs/05-TROUBLESHOOTING.md).
 - [Dữ liệu fashion demo](docs/06-FASHION-DEMO.md).
 - [Giỏ hàng và checkout](docs/07-SHOPPING.md).
+- [Trang cửa hàng công khai và phân chia giao diện](docs/08-STOREFRONT.md).
 - [Tổng hợp và câu hỏi bảo vệ](docs/bao-ve/BAO-CAO-BAO-VE.md).
 - [ERD tổng thể](docs/bao-ve/diagrams/08-erd-tong-the.png).
 - [Kết quả kiểm thử đã ghi nhận và giới hạn](VALIDATION.md).
