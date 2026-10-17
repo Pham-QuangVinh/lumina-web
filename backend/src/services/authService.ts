@@ -45,6 +45,7 @@ export async function auth(req: Request, action: string, data: any, user: any) {
         let resetUrl;
         if (u) {
             const token = random();
+            await db().batch([authModel.authQuery12(u.id)]);
             await authModel.authQuery9(await digest(token), u.id, Date.now() + 900000);
             if (env.DEMO_MODE === 'true')
                 resetUrl = '/?reset=' + token;
@@ -72,11 +73,11 @@ export async function auth(req: Request, action: string, data: any, user: any) {
         return { body: { ok: true }, cookie: 'lumina_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + (new URL(req.url).protocol === 'https:' ? '; Secure' : '') };
     }
     if (action === 'change-password') {
-        const d = parse(z.object({ old_password: z.string(), password, confirm: z.string() }).refine(v => v.password === v.confirm, { message: 'Mật khẩu xác nhận không trùng khớp' }), data);
+        const d = parse(z.object({ old_password: z.string().max(128), password, confirm: z.string().max(128) }).refine(v => v.password === v.confirm, { message: 'Mật khẩu xác nhận không trùng khớp' }), data);
         const u = await authModel.authQuery15(user.id);
         if (!await verifyPassword(d.old_password, u.password_hash))
             throw new AppError(400, 'Mật khẩu hiện tại không chính xác.');
-        await db().batch([authModel.authQuery16(await hashPassword(d.password), user.id), authModel.authQuery17(user.id, user.token_hash)]);
+        await db().batch([authModel.authQuery16(await hashPassword(d.password), user.id), authModel.authQuery17(user.id, user.token_hash), authModel.authQuery12(user.id)]);
         await audit(req, user.id, 'CHANGE_PASSWORD', 'Account');
         return { body: { message: 'Đã đổi mật khẩu và kết thúc các phiên khác.' } };
     }

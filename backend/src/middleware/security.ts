@@ -33,6 +33,10 @@ export const adminPermissions = ['employee.view','employee.manage','user.manage'
 export function authorize(user: any, permission: string) { if (!user)
     throw new AppError(401, 'Vui lòng đăng nhập.'); if (user.role !== 'Admin' && (adminPermissions.includes(permission) || (user.role === 'Guest' && !['product.view','notification.view'].includes(permission)) || !user.permissions.includes(permission)))
     throw new AppError(403, "You don't have permission to access this resource."); }
+export function hasPermission(user: any, permission: string) {
+    try { authorize(user, permission); return true; }
+    catch (error) { if (error instanceof AppError && [401,403].includes(error.status)) return false; throw error; }
+}
 export function csrf(req: Request, user: any) { const origin = req.headers.get('origin'); if (origin && origin !== new URL(req.url).origin)
     throw new AppError(403, 'Yêu cầu không hợp lệ.'); if (user && req.headers.get('x-csrf-token') !== user.csrf)
     throw new AppError(403, 'Phiên xác thực đã thay đổi. Vui lòng tải lại trang.'); }

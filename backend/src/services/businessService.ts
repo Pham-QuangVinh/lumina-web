@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { notifyBuyer } from '../models/shoppingModel.js';
 import { parse } from './validation.js';
-import { AppError, authorize, one, all, run, db, stmt, audit, random } from '../middleware/security.js';
+import { AppError, authorize, hasPermission, one, all, run, db, stmt, audit, random } from '../middleware/security.js';
 export async function inventory(user: any) { authorize(user, 'inventory.view'); return businessModel.inventoryQuery1(); }
 export async function stock(req: Request, user: any, data: any) { authorize(user, 'inventory.edit'); const d = parse(z.object({ variant_id: z.coerce.number().int().positive(), action: z.enum(['Stock In', 'Stock Out', 'Adjustment']), quantity: z.coerce.number().int().min(0).max(100000), note: z.string().min(2).max(500) }), data); if (!await businessModel.stockQuery1(d.variant_id))
     throw new AppError(404, 'Không tìm thấy biến thể.'); if (d.action !== 'Adjustment' && d.quantity === 0)
@@ -51,7 +51,7 @@ export async function updateOrder(req: Request, user: any, id: number, data: any
     return { ok: true };
 }
 export async function dashboard(user: any) { if (!user)
-    throw new AppError(401, 'Vui lòng đăng nhập.'); const counts: any = { products: (await businessModel.dashboardQuery1()).n }; const categories = await businessModel.dashboardQuery2(); if (user.role === 'Guest')
+    throw new AppError(401, 'Vui lòng đăng nhập.'); const counts: any = { products: (await businessModel.dashboardQuery1()).n }; const categories = await businessModel.dashboardQuery2(); if (!hasPermission(user,'report.view'))
     return { counts, categories, limited: true }; counts.employees = (await businessModel.dashboardQuery3()).n; counts.customers = (await businessModel.dashboardQuery4()).n; counts.orders = (await businessModel.dashboardQuery5()).n; counts.revenue = (await businessModel.dashboardQuery6()).n; counts.low_stock = (await businessModel.dashboardQuery7()).n; const monthly = await businessModel.dashboardQuery8(); const recent = user.role === 'Admin' || user.permissions.includes('order.view') ? await businessModel.dashboardQuery9() : []; const lowStock = user.role === 'Admin' || user.permissions.includes('inventory.view') ? await businessModel.dashboardQuery10() : []; const best = await businessModel.dashboardQuery11(); return { counts, categories, monthly, recent, lowStock, best }; }
 export async function reports(user: any, url: URL) { authorize(user, 'report.view'); const from = url.searchParams.get('from') || '2000-01-01', to = url.searchParams.get('to') || '2100-12-31'; if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to)
     throw new AppError(422, 'Khoảng ngày không hợp lệ.'); const sales = await businessModel.reportsQuery1(from, to); const monthly = await businessModel.reportsQuery2(from, to); const products = await businessModel.reportsQuery3(from, to); const customers = await businessModel.reportsQuery4(from, to); return { sales, monthly, products, customers, inventory: await inventory(user) }; }

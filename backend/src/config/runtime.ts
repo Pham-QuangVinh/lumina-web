@@ -23,6 +23,7 @@ function uploadPath(key: string) {
 }
 if (!/^[a-z][a-z0-9_]{0,62}$/.test(config.schema)) throw new Error('Invalid DATABASE_SCHEMA');
 if (config.production && process.env.DATABASE_SSL !== 'true') throw new Error('Production requires DATABASE_SSL=true.');
+if (config.production && process.env.TRUST_PROXY === 'true') throw new Error('TRUST_PROXY=true is unsupported without verified proxy peer addresses. Use the Vercel adapter for trusted platform IPs.');
 if (config.production && !process.env.APP_ORIGIN?.startsWith('https://')) throw new Error('Production requires HTTPS APP_ORIGIN.');
 const cloudStorage = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_STORAGE_KEY);
 if (config.production && !cloudStorage) throw new Error('Production requires Supabase private storage configuration.');

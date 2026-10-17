@@ -1,5 +1,13 @@
 # Kết quả kiểm thử
 
+## Rà soát bảo mật OWASP — 17/10/2026
+
+- Chi tiết: [Báo cáo bảo mật OWASP](docs/bao-ve/BAO-CAO-BAO-MAT-OWASP.md), gồm vấn đề, vị trí sửa, phạm vi kiểm thử và việc cần làm khi triển khai.
+- `npm ci`, `npm ls --depth=0` và build/typecheck thành công với dependency đúng lockfile. `npm audit --json`: 0 advisory cho production và development tại lần chạy này.
+- Integration 183, checkout/public API 74, security 58, production 9, DB role 7: tổng 331 lượt ghi nhận ở các suite hiện tại. Suite security tích hợp vào `test:embedded`.
+- Migration mới `003_media_ownership.sql` chỉ thử trên database tạm; chưa áp dụng lên cloud, chưa deploy Vercel, chưa kiểm chứng SMTP/Storage live.
+- Các mục bên dưới là snapshot của những lần kiểm tra trước trong ngày, không thay thế kết quả bảo mật mới này.
+
 ## Storefront công khai và giao diện Guest — 17/10/2026
 
 - Build/typecheck và `test:embedded` đạt: 183 integration + 74 checkout/public-store API + 9 production + 7 DB role = 273 lượt ghi nhận, kèm assertion bổ sung.

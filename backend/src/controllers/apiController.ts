@@ -1,11 +1,13 @@
 ﻿import * as systemModel from '../models/systemModel.js';
 import { env } from '../config/runtime.js';
+import { apiPath } from '../config/apiPath.js';
+import { assertMediaAccess, recordUpload } from '../services/mediaService.js';
 import { checkoutQuote, checkoutAddress, placeCheckout, myOrders, cancelMyOrder } from '../services/shoppingService.js';
 import { publicProducts, publicMedia, shopPolicy } from '../services/storeService.js';
 import { z } from 'zod';
 import sharp from 'sharp';
 import { entities, Entity } from '../../../shared/entities.js';
-import { AppError, currentUser, safeUser, csrf, authorize, one, all, run, db, stmt, audit, random, adminPermissions } from '../middleware/security.js';
+import { AppError, currentUser, safeUser, csrf, authorize, hasPermission, one, all, run, db, stmt, audit, random, adminPermissions } from '../middleware/security.js';
 import { auth } from '../services/authService.js';
 import { listEntity, detailEntity, mutateEntity, variants } from '../services/catalogService.js';
 import { inventory, stock, orders, orderDetail, createOrder, updateOrder, editOrderItems, dashboard, reports } from '../services/businessService.js';
@@ -16,7 +18,8 @@ function response(body: any, status = 200, cookie?: string) { const headers: any
 export async function handle(req: Request) {
     try {
         const url = new URL(req.url);
-        const path = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean);
+        const path = apiPath(url.pathname);
+        if (!path) throw new AppError(404,'Page Not Found');
         const [resource, arg, extra] = path;
         if(path.length>3) throw new AppError(404,'Page Not Found');
         if((Object.hasOwn(entities,resource) || resource==='orders' || resource==='my-orders') && arg && (!/^[1-9][0-9]*$/.test(arg) || !Number.isSafeInteger(Number(arg)) || Number(arg)>2147483647)) throw new AppError(400,'ID không hợp lệ.');
@@ -70,6 +73,7 @@ export async function handle(req: Request) {
                 return response(safeUser(user));
             if (method === 'PUT') {
                 const d = parse(z.object({ name: z.string().min(2).max(100), phone: z.string().max(20), email: z.string().email().max(150), avatar: z.union([z.string().regex(/^\/api\/media\/[a-f0-9]{64}\.(png|jpg)$/), z.literal(''), z.null()]).optional() }).strict(), await req.json());
+                if (d.avatar) await assertMediaAccess(user, d.avatar);
                 await systemModel.handleQuery1(d.name, d.phone, d.email.toLowerCase(), d.avatar || null, user.id);
                 if (user.employee_id)
                     await systemModel.handleQuery2(d.name, d.phone, d.email.toLowerCase(), d.avatar || null, user.employee_id);
@@ -78,13 +82,17 @@ export async function handle(req: Request) {
             }
         }
         if (resource === 'media' && arg && method === 'GET') {
+            await assertMediaAccess(user, '/api/media/' + arg);
             const obj = await env.BUCKET.get('uploads/' + arg);
             if (!obj)
                 throw new AppError(404, 'Không tìm thấy tệp.');
             return new Response(obj.body, { headers: { ...securityHeaders, 'Content-Type': obj.httpMetadata?.contentType || 'application/octet-stream' } });
         }
         if (resource === 'upload' && method === 'POST') {
-            const form = await req.formData(), file = form.get('file');
+            let form: FormData;
+            try { form = await req.formData(); }
+            catch { throw new AppError(400, 'Dữ liệu multipart không hợp lệ.'); }
+            const file = form.get('file');
             if (!(file instanceof File) || file.size > 2 * 1024 * 1024 || file.size === 0)
                 throw new AppError(422, 'Ảnh phải nhỏ hơn 2 MB.');
             const bytes = new Uint8Array(await file.arrayBuffer());
@@ -109,6 +117,7 @@ export async function handle(req: Request) {
                 if(safeBytes.length > 2*1024*1024) throw new Error('Image too large');
             } catch { throw new AppError(422,'Ảnh PNG/JPEG bị lỗi hoặc quá lớn.'); }
             await env.BUCKET.put('uploads/' + key, safeBytes, { httpMetadata: { contentType: type } });
+            await recordUpload(req, user, '/api/media/' + key);
             return response({ url: '/api/media/' + key });
         }
         if (Object.hasOwn(entities, resource)) {
@@ -185,7 +194,7 @@ export async function handle(req: Request) {
                             throw e;
                     }
                 }
-                if (user.role === 'Admin' || user.permissions.includes('order.view'))
+                if (hasPermission(user, 'order.view'))
                     out.push(...(await systemModel.handleQuery13('%' + query + '%')).map((r: any) => ({ ...r, type: 'orders' })));
             }
             return response(out);

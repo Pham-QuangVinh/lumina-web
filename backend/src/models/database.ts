@@ -2,6 +2,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { readFileSync } from 'node:fs';
 import { config } from '../config/runtime.js';
+import { apiPath } from '../config/apiPath.js';
 // Counts, monetary values and epoch milliseconds fit the application's limits.
 types.setTypeParser(20, Number);
 types.setTypeParser(1700, Number);
@@ -69,18 +70,20 @@ async function batch(statements:Statement[]) {
 export const db=()=>({batch});
 // Roll back failed mutations. Failed login attempts deliberately persist throttle counters.
 export async function requestTransaction(req:Request, fn:()=>Promise<Response>) {
+  const path = apiPath(new URL(req.url).pathname);
+  if (!path) return new Response(JSON.stringify({error:'Page Not Found'}),{status:404,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
   // Throttle first: its transaction commits even if input validation rejects the action.
-  const action = req.method === 'POST' ? new URL(req.url).pathname.match(/^\/api\/auth\/(login|register|forgot|reset)$/)?.[1] : undefined;
+  const action = req.method === 'POST' ? new URL(req.url).pathname.match(/^\/api\/(?:auth\/)?(login|register|forgot|reset|change-password|upload)$/)?.[1] : undefined;
   if(action) {
     const { throttle, ip, AppError } = await import('../middleware/security.js');
-    try { await throttle((action === 'login' ? 'login-ip' : action) + ':' + ip(req), action === 'login' ? 15 : 8); }
+    try { await throttle((action === 'login' ? 'login-ip' : action) + ':' + ip(req), action === 'upload' ? 30 : ['login','change-password'].includes(action) ? 15 : 8); }
     catch(error) { if(error instanceof AppError) return new Response(JSON.stringify({error:error.message}),{status:error.status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}}); throw error; }
   }
 
   try {
     return await transaction(async()=> {
       const response=await fn();
-      if(response.status>=400 && !new URL(req.url).pathname.endsWith('/auth/login'))throw response;
+      if(response.status>=400 && !(path[0]==='auth' && path[1]==='login' && [401,403,429].includes(response.status)))throw response;
       return response;
     },!['GET','HEAD'].includes(req.method));
   } catch(error) {if(error instanceof Response)return error;throw error;}

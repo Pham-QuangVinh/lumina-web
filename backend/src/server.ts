@@ -17,6 +17,7 @@ export function createAppServer() {
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
     res.setHeader('X-Frame-Options','DENY');
+    res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
     const strictCsp = csp.replace("'unsafe-inline'", "");
     res.setHeader('Content-Security-Policy', strictCsp);
     if(origin.protocol==='https:')res.setHeader('Strict-Transport-Security','max-age=31536000');
@@ -42,9 +43,9 @@ export function createAppServer() {
         for(const [key,value] of Object.entries(req.headers)) {
           if(value!==undefined && !['x-lumina-client-ip','cf-connecting-ip'].includes(key))requestHeaders.set(key,Array.isArray(value)?value.join(','):value);
         }
-        // Proxy mode is opt-in; production container only accepts traffic from its private proxy network.
+        // Forwarded headers are untrusted without a verified proxy peer allowlist.
         const remote=req.socket.remoteAddress || 'local';
-        const ip=process.env.TRUST_PROXY==='true' ? String(req.headers['x-forwarded-for'] || remote).split(',').at(-1)!.trim() : remote;
+        const ip=remote;
         requestHeaders.set('x-lumina-client-ip',ip);
         // Streaming input size cap includes chunked/multipart requests.
         let size=0;const chunks:Buffer[]=[];

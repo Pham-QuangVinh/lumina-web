@@ -266,11 +266,13 @@ Các đường dẫn dưới đây có prefix `/api`; không phải tài liệu 
 | GET /shop-policy; GET /checkout/address | Chính sách và địa chỉ cá nhân đã lưu | Session |
 | POST /checkout/quote; POST /checkout | Báo giá server và đặt COD có idempotency | product.view + session + CSRF |
 | GET /my-orders[/:id]; POST /my-orders/:id/cancel | Xem/hủy đơn cá nhân đủ điều kiện | Ownership theo session; POST cần CSRF |
-| POST /upload; GET /media/:key | Tải/lấy ảnh qua backend | Session; upload cần CSRF |
+| POST /upload; GET /media/:key | Tải/lấy ảnh qua backend | Session; upload cần CSRF; đọc/gán ảnh cần owner hoặc quyền đối với bản ghi tham chiếu |
 
 HTTP hay hỏi: 400 input/JSON sai; 401 chưa xác thực; 403 không có quyền/CSRF/origin; 404 không tìm thấy; 409 xung đột/trùng/liên kết/tồn kho/revision; 413 body quá lớn; 415 content type sai; 422 validation/nghiệp vụ; 429 rate limit/lock; 500/503 lỗi server/dịch vụ. CRUD hiện có nhiều response thành công dùng 200, không mặc định mọi POST đều 201.
 
 ## 8. Bảo mật: đã làm gì và giới hạn ở đâu?
+
+Bản rà soát bổ sung ngày 17/10/2026: xem [Báo cáo bảo mật OWASP](BAO-CAO-BAO-MAT-OWASP.md) để biết từng vấn đề, mức độ, file sửa và kết quả kiểm thử. Đã sửa alias URL né rate limit, ownership ảnh, dashboard vượt quyền và thu hồi reset token; gia cố SMTP TLS, rollback, input, log/header và pin SHA cho CI. Backend có 331 lượt kiểm tra ghi nhận ở các suite hiện tại, gồm 58 lượt security mới. Migration `003_media_ownership.sql` cần áp dụng bằng connection quản trị trước triển khai bản vá; chưa chạy migration này lên cloud trong lần rà soát.
 
 | Rủi ro / chủ đề | Biện pháp thấy trong source | Cách trình bày khi bảo vệ |
 |---|---|---|
@@ -287,7 +289,7 @@ HTTP hay hỏi: 400 input/JSON sai; 401 chưa xác thực; 403 không có quyề
 | DB/cloud | SSL production và rejectUnauthorized; schema private; runtime role ít quyền; RLS server_only | RBAC user nằm ở backend, policy server_only không phân quyền từng người dùng |
 | Sửa dữ liệu dở dang | Transaction, savepoint, advisory lock, constraint, revision | Không trừ kho hoặc tạo đơn nửa chừng khi mutation lỗi |
 | Audit và lỗi | Activity log, X-Request-ID, lỗi generic, log không in body/password | Chưa có alert tập trung/SIEM, DB admin vẫn có quyền quản trị logs |
-| Supply chain | Lockfile, npm ci, audit CI, Dependabot | Audit chỉ là một lớp kiểm tra; CI action đang dùng tag major |
+| Supply chain | Lockfile, npm ci, audit cả dev trong CI, Dependabot, action pin SHA | Audit tại lần rà soát bảo mật: 0 advisory; không thay thế review mã và kiểm tra vận hành |
 
 `docs/04-OWASP.md` tổ chức theo **OWASP Top 10:2025**. Khi giảng viên dùng 2021, phải nói rõ phiên bản, không nhầm số thứ tự giữa hai bản. Tài liệu này không xác nhận dự án “đạt chứng chỉ OWASP” hay “bảo mật tuyệt đối”.
 

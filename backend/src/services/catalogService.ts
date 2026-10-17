@@ -1,5 +1,7 @@
 ﻿import * as catalogModel from '../models/catalogModel.js';
 import { entities, Entity } from '../../../shared/entities.js';
+import * as authModel from '../models/authModel.js';
+import { assertMediaAccess } from './mediaService.js';
 import { z } from 'zod';
 import { parse, entityData, password } from './validation.js';
 import { AppError, authorize, one, all, run, db, stmt, hashPassword, audit } from '../middleware/security.js';
@@ -36,6 +38,7 @@ export async function mutateEntity(req: Request, entity: Entity, id: number | un
             await catalogModel.mutateEntityQuery2(entity, entity === 'users' ? 'Disabled' : 'Inactive', id);
             if (entity === 'users')
                 await catalogModel.mutateEntityQuery3(id);
+            if (entity === 'users') await db().batch([authModel.authQuery12(id)]);
         }
         else
             await catalogModel.mutateEntityQuery4(entity, id);
@@ -44,6 +47,7 @@ export async function mutateEntity(req: Request, entity: Entity, id: number | un
     }
     let role;
     let hash;
+    data = parse(z.record(z.string(), z.unknown()), data);
     if (entity === 'users') {
         role = parse(z.enum(['Admin', 'Employee', 'Guest']), data.role);
         if (id === user.id && (role !== 'Admin' || data.status !== 'Active'))
@@ -54,6 +58,7 @@ export async function mutateEntity(req: Request, entity: Entity, id: number | un
             throw new AppError(422, 'Tài khoản mới cần mật khẩu.');
     }
     const clean = entityData(entity, data);
+    if (clean.image || clean.avatar) await assertMediaAccess(user, clean.image || clean.avatar);
     const keys = Object.keys(clean);
     if (entity === 'products' && Number(clean.cost) > Number(clean.price))
         throw new AppError(422, 'Giá vốn không thể lớn hơn giá bán.');
@@ -70,6 +75,7 @@ export async function mutateEntity(req: Request, entity: Entity, id: number | un
     }
     if (entity === 'users') {
         await db().batch([catalogModel.mutateEntityQuery7(recordId), catalogModel.mutateEntityQuery8(recordId, role), catalogModel.mutateEntityQuery9(recordId)]);
+        await db().batch([authModel.authQuery12(recordId!)]);
         await audit(req, user.id, 'CHANGE_ROLE', 'users:' + recordId + ' → ' + role);
     }
     await audit(req, user.id, (id ? 'UPDATE_' : 'CREATE_') + entity.toUpperCase(), entity + ':' + recordId);
