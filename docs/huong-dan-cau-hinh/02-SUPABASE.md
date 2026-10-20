@@ -2,7 +2,7 @@
 
 **Storefront công khai không cần đổi quyền Supabase:** giữ schema và bucket private. Backend chỉ phục vụ ảnh qua `/api/store/media/:key` khi được sản phẩm Active tham chiếu; `/api/media/:key` và ảnh hồ sơ vẫn cần session. Không tạo policy bucket public để mở trang chủ. Không có migration mới ngoài checkout 002 cho thay đổi giao diện này.
 
-**Nâng cấp từ bản trước:** repository hiện có migration `001_initial.sql`, `002_customer_checkout.sql` và `003_media_ownership.sql`. Backup, dùng connection quản trị chạy `npm run db:migrate`, sau đó `npm run db:role`, rồi chuyển lại runtime connection và restart/redeploy. Không seed lại dữ liệu hiện có. Migration 002 thêm dữ liệu checkout; migration 003 bổ sung ownership ảnh upload. Xem [checkout](07-SHOPPING.md) và [báo cáo bảo mật](bao-ve/BAO-CAO-BAO-MAT-OWASP.md).
+**Nâng cấp từ bản trước:** repository hiện có migration `001_initial.sql`, `002_customer_checkout.sql` và `003_media_ownership.sql`. Backup, dùng connection quản trị chạy `npm run db:migrate`, sau đó `npm run db:role`, rồi chuyển lại runtime connection và restart/redeploy. Không seed lại dữ liệu hiện có. Migration 002 thêm dữ liệu checkout; migration 003 bổ sung ownership ảnh upload. Xem [checkout](../07-SHOPPING.md) và [báo cáo bảo mật](../bao-ve/BAO-CAO-BAO-MAT-OWASP.md).
 
 ## 1. Tạo project
 

@@ -94,6 +94,9 @@ try {
     await clearBadgeRequests(); contains('Reports & Analytics');
     await act(async () => { document.querySelector<HTMLButtonElement>('.profile-nav')!.click(); await tick(); });
     await clearBadgeRequests(); contains('My Profile');
+    const recoveryPassword=document.querySelector<HTMLInputElement>('input[name="current_password"]');
+    assert.ok(recoveryPassword,'Profile must offer reauthentication for recovery email changes');
+    assert.equal(recoveryPassword.type,'password');
 
     // Hash navigation (including browser history) goes through the same safe loading path.
     await act(async () => { window.location.hash = 'dashboard'; await tick(); await tick(); });

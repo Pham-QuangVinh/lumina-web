@@ -23,7 +23,12 @@ export function createAppServer() {
     if(origin.protocol==='https:')res.setHeader('Strict-Transport-Security','max-age=31536000');
     try {
       const pathname=new URL(req.url || '/',config.origin).pathname;
-      const decodedPath = decodeURIComponent(pathname);
+      let decodedPath:string;
+      try { decodedPath=decodeURIComponent(pathname); }
+      catch {
+        res.writeHead(400,{'Content-Type':'application/json','Cache-Control':'no-store'});
+        res.end(JSON.stringify({error:'Đường dẫn URL không hợp lệ.'}));return;
+      }
       const sensitivePath =
         /(^|\/)\.(?!well-known(?:\/|$))/.test(decodedPath) ||
         /\.(?:sql|sqlite|db|bak|backup|pem|key)$/i.test(decodedPath);
@@ -70,7 +75,7 @@ export function createAppServer() {
       res.end(req.method==='HEAD'?undefined:bytes);
     } catch(error:any) {
       console.error('Request failed',{name:error.name,code:error.code});
-      if(!res.headersSent)res.writeHead(500,{'Content-Type':'application/json'});
+      if(!res.headersSent)res.writeHead(500,{'Content-Type':'application/json','Cache-Control':'no-store'});
       res.end('{"error":"Internal Server Error. Vui lòng thử lại."}');
     }
   });

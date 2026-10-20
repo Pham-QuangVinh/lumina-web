@@ -1,6 +1,7 @@
 ﻿import * as systemModel from '../models/systemModel.js';
 import { env } from '../config/runtime.js';
 import { apiPath } from '../config/apiPath.js';
+import { updateProfile } from '../services/profileService.js';
 import { assertMediaAccess, recordUpload } from '../services/mediaService.js';
 import { checkoutQuote, checkoutAddress, placeCheckout, myOrders, cancelMyOrder } from '../services/shoppingService.js';
 import { publicProducts, publicMedia, shopPolicy } from '../services/storeService.js';
@@ -72,13 +73,7 @@ export async function handle(req: Request) {
             if (method === 'GET')
                 return response(safeUser(user));
             if (method === 'PUT') {
-                const d = parse(z.object({ name: z.string().min(2).max(100), phone: z.string().max(20), email: z.string().email().max(150), avatar: z.union([z.string().regex(/^\/api\/media\/[a-f0-9]{64}\.(png|jpg)$/), z.literal(''), z.null()]).optional() }).strict(), await req.json());
-                if (d.avatar) await assertMediaAccess(user, d.avatar);
-                await systemModel.handleQuery1(d.name, d.phone, d.email.toLowerCase(), d.avatar || null, user.id);
-                if (user.employee_id)
-                    await systemModel.handleQuery2(d.name, d.phone, d.email.toLowerCase(), d.avatar || null, user.employee_id);
-                await audit(req, user.id, 'UPDATE_PROFILE', 'Own profile');
-                return response({ ok: true });
+                return response(await updateProfile(req,user,await req.json()));
             }
         }
         if (resource === 'media' && arg && method === 'GET') {

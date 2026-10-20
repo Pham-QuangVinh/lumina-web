@@ -186,7 +186,7 @@ Hiện repository có `001_initial.sql`, `002_customer_checkout.sql` và `003_me
 
 ### Database mới, chưa có schema/tài khoản
 
-1. Chuẩn bị Supabase project, connection quản trị và private bucket theo [hướng dẫn Supabase](docs/02-SUPABASE.md).
+1. Chuẩn bị Supabase project, connection quản trị và private bucket theo [hướng dẫn Supabase](docs/huong-dan-cau-hinh/02-SUPABASE.md).
 2. Điền `.env`: `NODE_ENV=development`, `DEMO_MODE=false`, connection quản trị, `INIT_ADMIN_EMAIL`, `INIT_ADMIN_PASSWORD`, `INIT_RUNTIME_PASSWORD`.
 3. Chạy:
 
@@ -199,7 +199,7 @@ npm run db:role
 
 `db:role` tạo/cấp quyền runtime role và RLS; không tự đổi mật khẩu nếu role đã tồn tại. Sau setup, chuyển `DATABASE_URL` sang `lumina_app.PROJECT_REF` với mật khẩu runtime khi dùng Supabase pooler; giữ host/port/database từ connection được cung cấp. Lưu thông tin quản trị riêng, bỏ các giá trị `INIT_*` khỏi môi trường chạy thường xuyên khi đã lưu an toàn.
 
-Để bổ sung dữ liệu thời trang vào database thử đã khởi tạo, đọc [fashion demo](docs/06-FASHION-DEMO.md) rồi dùng `npm run db:seed:fashion`. Nếu cần nhập SQLite cũ, đọc [quy trình import](docs/05-TROUBLESHOOTING.md) trước khi seed vào database đích.
+Để bổ sung dữ liệu thời trang vào database thử đã khởi tạo, đọc [fashion demo](docs/06-FASHION-DEMO.md) rồi dùng `npm run db:seed:fashion`. Nếu cần nhập SQLite cũ, đọc [quy trình import](docs/huong-dan-cau-hinh/05-TROUBLESHOOTING.md) trước khi seed vào database đích.
 
 ## Chạy dự án
 
@@ -264,8 +264,9 @@ Khởi động server không tự migrate hay seed. Build frontend không có ng
 | `npm run db:role` | Tạo/cập nhật quyền runtime role và RLS |
 | `npm run db:seed:fashion` | Thêm dữ liệu fashion demo có chủ đích |
 | `npm run db:import -- PATH_TO_SQLITE` | Import SQLite vào database đích trống theo quy trình riêng |
-| `npm run test:embedded` | Build và chạy integration, checkout, security, production, DB role trên DB tạm |
+| `npm run test:embedded` | Build và chạy integration, checkout, security, OWASP verification/registration, production, DB role trên DB tạm |
 | `npm run test:checkout` / `npm run test:security` | Chạy riêng suite backend qua harness DB tạm |
+| `npm run test:owasp` / `npm run test:owasp-registration` | Kiểm tra recovery email/session/token, lỗi SMTP/URL và phản hồi đăng ký chống dò tài khoản |
 | `npm run test:shopping` / `npm run test:storefront` | Kiểm tra UI mua hàng / cửa hàng công khai với API giả lập |
 | `npm run test:navigation` / `npm run test:request-url` | Kiểm tra điều hướng / URL và origin |
 | `npm run test:seed:fashion` | Kiểm tra dữ liệu demo bằng DB tạm riêng |
@@ -296,7 +297,7 @@ Các suite UI dùng jsdom và API giả lập. Kết quả local không thay th�
 4. Tạo biến môi trường theo `.env.vercel.example`: domain HTTPS đúng `APP_ORIGIN`, `NODE_ENV=production`, `DATABASE_SSL=true`, `DEMO_MODE=false`, connection runtime và private Storage.
 5. Deploy, kiểm tra `/api/bootstrap`, đăng nhập và các chức năng bằng dữ liệu thử được phép.
 
-Không đưa connection quản trị hoặc mật khẩu `INIT_*` lên Vercel. Migration/seed không chạy trong build hay mỗi request. Xem [hướng dẫn GitHub → Vercel](docs/03-VERCEL-GITHUB.md) để cấu hình và kiểm chứng đầy đủ.
+Không đưa connection quản trị hoặc mật khẩu `INIT_*` lên Vercel. Migration/seed không chạy trong build hay mỗi request. Xem [hướng dẫn GitHub → Vercel](docs/huong-dan-cau-hinh/03-VERCEL-GITHUB.md) để cấu hình và kiểm chứng đầy đủ.
 
 ## Xử lý lỗi thường gặp
 
@@ -316,16 +317,16 @@ Không đưa connection quản trị hoặc mật khẩu `INIT_*` lên Vercel. M
 | Upload lỗi / ảnh mất | Kiểm tra private bucket, server Storage key, PNG/JPEG và giới hạn 2 MiB |
 | Không nhận email reset | Kiểm tra SMTP hoặc nhờ Admin đặt lại mật khẩu |
 
-Xem thêm [troubleshooting, import dữ liệu và backup](docs/05-TROUBLESHOOTING.md).
+Xem thêm [troubleshooting, import dữ liệu và backup](docs/huong-dan-cau-hinh/05-TROUBLESHOOTING.md).
 
 ## Tài liệu và quy ước đóng góp
 
 | Nhóm | Tài liệu |
 | --- | --- |
-| Cài đặt và vận hành | [VS Code](docs/01-VS-CODE.md), [Supabase](docs/02-SUPABASE.md), [Vercel](docs/03-VERCEL-GITHUB.md), [xử lý lỗi](docs/05-TROUBLESHOOTING.md) |
+| Cài đặt và vận hành | [VS Code](docs/huong-dan-cau-hinh/01-VS-CODE.md), [Supabase](docs/huong-dan-cau-hinh/02-SUPABASE.md), [Vercel](docs/huong-dan-cau-hinh/03-VERCEL-GITHUB.md), [xử lý lỗi](docs/huong-dan-cau-hinh/05-TROUBLESHOOTING.md) |
 | Chức năng và dữ liệu | [Fashion demo](docs/06-FASHION-DEMO.md), [checkout COD](docs/07-SHOPPING.md), [storefront](docs/08-STOREFRONT.md) |
 | Tổ chức mã nguồn | [Bản đồ file và quy tắc dọn dẹp](docs/09-PROJECT-STRUCTURE.md) |
-| Bảo mật và kiểm chứng | [OWASP](docs/04-OWASP.md), [kết quả kiểm thử](docs/VALIDATION.md), [báo cáo bảo mật](docs/bao-ve/BAO-CAO-BAO-MAT-OWASP.md) |
+| Bảo mật và kiểm chứng | [OWASP](docs/04-OWASP.md), [kết quả kiểm thử](docs/VALIDATION.md), [báo cáo bảo mật tổng hợp 17/10–20/10](docs/bao-ve/BAO-CAO-BAO-MAT-OWASP.md) |
 | Báo cáo đồ án | [Tài liệu bảo vệ](docs/bao-ve/BAO-CAO-BAO-VE.md), [Mermaid](docs/bao-ve/SO-DO.mmd), [ERD tổng thể](docs/bao-ve/diagrams/08-erd-tong-the.png) |
 
 Đặt thay đổi giao diện ở `frontend/src/`, nghiệp vụ ở `backend/src/services/`, SQL ở `backend/src/models/`. Khi đổi schema, thêm migration mới rồi cập nhật quyền runtime. Chạy build và các suite liên quan trước khi gửi thay đổi; cập nhật tài liệu khi đổi cách chạy hoặc cấu hình.

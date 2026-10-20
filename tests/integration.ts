@@ -89,7 +89,7 @@ const dash2=(await call('dashboard','GET',undefined,admin)).data;assert.equal(da
 const report=(await call('reports?from=2000-01-01&to=2100-01-01','GET',undefined,admin)).data;assert.ok(report.products.some(p=>p.name==='Test Product'&&p.revenue===1000000));
 await call('reports?from=bad&to=2026-01-01','GET',undefined,admin,422);
 await call('auth/register','POST',{name:'New Guest',username:'newguest',email:'newguest@example.com',phone:'0901234567',password:'Registration!123',confirm:'Registration!123',terms:true});
-await call('auth/register','POST',{name:'Duplicate',username:'newguest',email:'newguest@example.com',phone:'0901234567',password:'Registration!123',confirm:'Registration!123',terms:true},undefined,409);
+await call('auth/register','POST',{name:'Duplicate',username:'newguest',email:'newguest@example.com',phone:'0901234567',password:'Registration!123',confirm:'Registration!123',terms:true},undefined,200);
 await call('auth/login','POST',{login:'newguest',password:'Registration!123'},undefined,403);
 const newUser=(await call('users','GET',undefined,admin)).data.find(u=>u.username==='newguest');assert.equal(newUser.role,'Guest');
 await call('users/'+newUser.id,'PUT',{name:newUser.name,username:newUser.username,email:newUser.email,phone:newUser.phone,employee_id:null,status:'Active',role:'Guest'},admin);

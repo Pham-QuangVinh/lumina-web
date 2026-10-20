@@ -66,14 +66,18 @@ Các entry test được gọi qua npm scripts hoặc import động từ harnes
 
 | Nhóm | Nơi lưu |
 | --- | --- |
-| Cài đặt, vận hành, bảo mật | `docs/01-VS-CODE.md` đến `docs/05-TROUBLESHOOTING.md` |
+| Cài đặt và cấu hình | `docs/huong-dan-cau-hinh/`: `01-VS-CODE.md`, `02-SUPABASE.md`, `03-VERCEL-GITHUB.md`, `05-TROUBLESHOOTING.md` |
+| Hướng dẫn kiểm tra bảo mật | `docs/04-OWASP.md`; báo cáo kết quả tổng hợp ở `docs/bao-ve/BAO-CAO-BAO-MAT-OWASP.md` |
 | Dữ liệu và chức năng mua hàng | `docs/06-FASHION-DEMO.md` đến `docs/08-STOREFRONT.md` |
 | Cấu trúc và quy tắc lưu file | Tài liệu này |
 | Kết quả kiểm thử theo từng thời điểm | [VALIDATION.md](VALIDATION.md), chuyển từ thư mục gốc vào `docs/` |
 | Báo cáo bảo vệ và bảo mật | `docs/bao-ve/BAO-CAO-BAO-VE.md`, `BAO-CAO-BAO-MAT-OWASP.md` |
+| Bằng chứng kiểm thử OWASP | `docs/bao-ve/evidence/2026-10-20/`: log, JSON và hash được báo cáo tham chiếu; giữ để đối chiếu kết quả |
 | Sơ đồ | `docs/bao-ve/SO-DO.mmd`, 8 ảnh trong `docs/bao-ve/diagrams/` và `tools/render-diagrams.mjs` |
 
 Giữ ảnh sơ đồ vì báo cáo đang tham chiếu chúng. Script render PNG và file Mermaid là hai nguồn sơ đồ được quản lý riêng; kiểm tra lại báo cáo khi thay đổi. Chạy script từ thư mục gốc bằng `node docs/bao-ve/tools/render-diagrams.mjs`.
+
+Đã gom bốn hướng dẫn cài đặt/cấu hình vào thư mục riêng và xóa file báo cáo ngày 20/10 chỉ còn liên kết chuyển tiếp sau khi hợp nhất. Hai báo cáo chính và hồ sơ bằng chứng được giữ; hướng dẫn OWASP, nghiệp vụ và lịch sử kiểm thử có nội dung riêng, không xóa như bản trùng.
 
 ## 6. File local và dữ liệu sinh ra
 

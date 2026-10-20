@@ -272,6 +272,8 @@ HTTP hay hỏi: 400 input/JSON sai; 401 chưa xác thực; 403 không có quyề
 
 ## 8. Bảo mật: đã làm gì và giới hạn ở đâu?
 
+**Kiểm thử bổ sung 20/10/2026:** [Báo cáo khắc phục và rủi ro còn lại](BAO-CAO-BAO-MAT-OWASP.md) có bằng chứng trước/sau cho 5 vấn đề mới: đổi email thiếu reauthentication, token/session còn sống sau đổi email, phản hồi SMTP/register làm lộ định danh và URL mã hóa lỗi. Sau vá đạt 13 kiểm tra mới, tổng backend 344 lượt; UI/URL đạt, audit hiện tại 0 advisory. Rủi ro còn mở gồm email verification, timing/queue SMTP, MFA/password policy, quota/abuse, cleanup file, alert và ngoại lệ CSP. Chưa xác minh cloud trong lần này. Những số liệu 17/10 dưới đây là lịch sử.
+
 Bản rà soát bổ sung ngày 17/10/2026: xem [Báo cáo bảo mật OWASP](BAO-CAO-BAO-MAT-OWASP.md) để biết từng vấn đề, mức độ, file sửa và kết quả kiểm thử. Đã sửa alias URL né rate limit, ownership ảnh, dashboard vượt quyền và thu hồi reset token; gia cố SMTP TLS, rollback, input, log/header và pin SHA cho CI. Backend có 331 lượt kiểm tra ghi nhận ở các suite hiện tại, gồm 58 lượt security mới. Migration `003_media_ownership.sql` cần áp dụng bằng connection quản trị trước triển khai bản vá; chưa chạy migration này lên cloud trong lần rà soát.
 
 | Rủi ro / chủ đề | Biện pháp thấy trong source | Cách trình bày khi bảo vệ |

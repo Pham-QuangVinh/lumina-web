@@ -1,5 +1,13 @@
 # Kết quả kiểm thử
 
+## Kiểm thử và khắc phục OWASP — 20/10/2026
+
+- [Báo cáo tổng hợp mới](bao-ve/BAO-CAO-BAO-MAT-OWASP.md) phân loại 5 vấn đề, vị trí sửa, bằng chứng trước/sau và hạng mục còn mở/chưa kiểm chứng cloud.
+- 13 kiểm tra mới: trước vá 10 không đạt + 3 đối chứng đạt; sau vá 13/13 đạt. Các kiểm tra cũ không được tính lại thành lỗ hổng mới.
+- Build/typecheck và backend suites sau bản vá cuối đạt **344 lượt**: 183 integration + 74 checkout + 58 security + 10 OWASP + 3 registration + 9 production + 7 DB role. UI shopping/storefront/navigation và 55 URL checks đạt.
+- npm ls hợp lệ; audit registry hiện tại 0 advisory, gồm cả dev. Log gốc, JSON và SHA-256 được lưu ở [hồ sơ bằng chứng](bao-ve/evidence/2026-10-20/README.md).
+- Không đọc `.env` trong harness, không ghi database cloud, không gửi email thật, không deploy. Đợt này không thêm migration; không suy trạng thái cloud hiện tại từ kết quả local.
+
 ## Dọn cấu trúc và cập nhật tài liệu — 20/10/2026
 
 - Build/typecheck đạt. Vite tạo bundle JavaScript khoảng 752,38 kB (gzip 218,40 kB), vẫn cảnh báo chunk lớn hơn 500 kB.
@@ -70,4 +78,4 @@ Adapter Vercel đã được gọi trực tiếp bằng Web Request/Response, ch
 
 Vite hiện cảnh báo chunk JS lớn hơn 500 KB. Build vẫn thành công; chưa tách thêm bundle để giữ cách tổ chức màn hình của source hiện tại.
 
-Sau khi cấu hình dịch vụ, cần thực hiện các bước live trong 03-VERCEL-GITHUB.md và ma trận security trong 04-OWASP.md. Không có credentials production nằm trong ZIP.
+Sau khi cấu hình dịch vụ, cần thực hiện các bước live trong [hướng dẫn Vercel](huong-dan-cau-hinh/03-VERCEL-GITHUB.md) và ma trận security trong [hướng dẫn OWASP](04-OWASP.md). Không có credentials production nằm trong ZIP.

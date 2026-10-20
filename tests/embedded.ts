@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 const mode=process.argv[2];
 if(!mode) {
-  for(const test of ['integration','checkout','security','production','role']) {
+  for(const test of ['integration','checkout','security','owasp','owasp-registration','production','role']) {
     const code=await new Promise<number>(resolve=>{const child=spawn(process.execPath,['--import','tsx','tests/embedded.ts',test],{stdio:'inherit',env:process.env});child.on('exit',code=>resolve(code || 0));child.on('error',()=>resolve(1));});
     if(code){process.exitCode=code;break;}
   }
@@ -21,6 +21,8 @@ if(!mode) {
     if(mode==='integration') await import('./integration');
     else if(mode==='checkout') await import('./checkout');
     else if(mode==='security') await import('./security');
+    else if(mode==='owasp') await import('./owasp-verification');
+    else if(mode==='owasp-registration') await import('./owasp-registration');
     else if(mode==='production') {
       process.env.NODE_ENV='production';process.env.DATABASE_SSL='true';process.env.APP_ORIGIN='https://lumina.test';process.env.SUPABASE_URL='https://example.supabase.co';process.env.SUPABASE_STORAGE_KEY='unused-test';
       const {pool}=await import('../backend/src/models/database');

@@ -29,15 +29,17 @@ export async function auth(req: Request, action: string, data: any, user: any) {
     }
     if (action === 'register') {
         const d = parse(registerSchema, data);
-        if (await authModel.authQuery4(d.email, d.username))
-            throw new AppError(409, 'Email hoặc username đã tồn tại.');
+        // Equal public reply and password derivation for existing/new identifiers.
+        const body = { message: 'Yêu cầu đăng ký đã được xử lý. Nếu thông tin chưa được sử dụng, tài khoản sẽ chờ Admin duyệt. Nếu đã có tài khoản, vui lòng đăng nhập hoặc đặt lại mật khẩu.' };
         const hash = await hashPassword(d.password);
+        if (await authModel.authQuery4(d.email, d.username))
+            return { body };
         const result = await authModel.authQuery5(d.name, d.username.toLowerCase(), d.email, d.phone, hash, 'Pending');
         const id = Number(result.meta.last_row_id);
         await authModel.authQuery6(id);
         await audit(req, id, 'REGISTER', 'Pending account');
         await authModel.authQuery7(d.username + ' đã đăng ký.');
-        return { body: { message: 'Đăng ký thành công. Tài khoản Guest đang chờ Admin duyệt.' } };
+        return { body };
     }
     if (action === 'forgot') {
         const d = parse(z.object({ email: z.string().email() }), data);
@@ -49,7 +51,13 @@ export async function auth(req: Request, action: string, data: any, user: any) {
             await authModel.authQuery9(await digest(token), u.id, Date.now() + 900000);
             if (env.DEMO_MODE === 'true')
                 resetUrl = '/?reset=' + token;
-            else if(process.env.SMTP_HOST) await sendResetEmail(d.email,token);
+            else if(process.env.SMTP_HOST) {
+                try { await sendResetEmail(d.email,token); }
+                catch {
+                    // The public reply must not reveal account existence or SMTP details.
+                    console.warn('Security event',{action:'PASSWORD_RESET_DELIVERY_FAILED',userId:u.id});
+                }
+            }
         }
         return { body: { message: 'Nếu email tồn tại, hướng dẫn đặt lại mật khẩu sẽ được gửi. Liên kết có hiệu lực 15 phút. Nếu chưa cấu hình email, hãy liên hệ Admin để đặt lại mật khẩu.', resetUrl: resetUrl?.replace('/ ?', '/?') } };
     }

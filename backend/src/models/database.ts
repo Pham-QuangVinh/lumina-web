@@ -73,10 +73,10 @@ export async function requestTransaction(req:Request, fn:()=>Promise<Response>) 
   const path = apiPath(new URL(req.url).pathname);
   if (!path) return new Response(JSON.stringify({error:'Page Not Found'}),{status:404,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
   // Throttle first: its transaction commits even if input validation rejects the action.
-  const action = req.method === 'POST' ? new URL(req.url).pathname.match(/^\/api\/(?:auth\/)?(login|register|forgot|reset|change-password|upload)$/)?.[1] : undefined;
+  const action = req.method==='PUT' && path[0]==='profile' ? 'profile' : req.method === 'POST' ? new URL(req.url).pathname.match(/^\/api\/(?:auth\/)?(login|register|forgot|reset|change-password|upload)$/)?.[1] : undefined;
   if(action) {
     const { throttle, ip, AppError } = await import('../middleware/security.js');
-    try { await throttle((action === 'login' ? 'login-ip' : action) + ':' + ip(req), action === 'upload' ? 30 : ['login','change-password'].includes(action) ? 15 : 8); }
+    try { await throttle((action === 'login' ? 'login-ip' : action) + ':' + ip(req), ['upload','profile'].includes(action) ? 30 : ['login','change-password'].includes(action) ? 15 : 8); }
     catch(error) { if(error instanceof AppError) return new Response(JSON.stringify({error:error.message}),{status:error.status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}}); throw error; }
   }
 

@@ -25,6 +25,8 @@
     "test:request-url": "node --import tsx tests/request-url.ts",
     "test:production": "node --import tsx tests/production.ts",
     "test:security": "node --import tsx tests/embedded.ts security",
+    "test:owasp": "node --import tsx tests/embedded.ts owasp",
+    "test:owasp-registration": "node --import tsx tests/embedded.ts owasp-registration",
     "db:role": "node --env-file=.env --import tsx backend/scripts/runtime-role.ts",
     "test:embedded": "npm run build && node --import tsx tests/embedded.ts"
   },

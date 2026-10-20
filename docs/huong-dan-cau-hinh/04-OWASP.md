@@ -1,5 +1,9 @@
 # Kiểm tra bảo mật cơ bản — OWASP Top 10:2025
 
+## Kiểm thử, bằng chứng và rủi ro còn lại — 20/10/2026
+
+Xem [báo cáo kiểm thử mới](bao-ve/BAO-CAO-BAO-MAT-OWASP.md): 5 vấn đề vừa khắc phục, 13 kiểm tra trước/sau, tổng 344 lượt backend đạt, các suite UI/URL đạt và audit 0 advisory. Báo cáo tách rõ rủi ro còn tồn tại với cấu hình cloud chưa kiểm chứng; có log/JSON và hash artifact để đối chiếu. Các mục ngày 17/10 bên dưới là lịch sử trước đợt kiểm thử này.
+
 ## Bổ sung checkout COD
 
 **Rà soát bảo mật mới ngày 17/10/2026:** xem [Báo cáo lỗ hổng và vị trí sửa](bao-ve/BAO-CAO-BAO-MAT-OWASP.md). Đã bổ sung route chuẩn để chặn né rate limit, media ownership, dashboard theo `report.view`, thu hồi reset token, SMTP TLS, rollback và log/header nhất quán; CI pin SHA và audit cả dev. Có 58 lượt security mới, tổng các suite backend hiện tại 331 lượt. Cần áp dụng migration 003 bằng connection quản trị trước triển khai; chưa thay đổi database cloud trong lần này. Các con số kiểm thử cũ bên dưới là snapshot trước bản vá.
