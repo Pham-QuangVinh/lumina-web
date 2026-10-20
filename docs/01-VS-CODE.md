@@ -36,7 +36,7 @@ PowerShell dùng `Copy-Item .env.example .env` thay cho `copy` nếu cần. Ch�
 
 ## 3. Cấu hình database trước
 
-Làm đầy đủ [02-SUPABASE.md](02-SUPABASE.md), bao gồm `db:seed` và `db:role`. `.env` local giữ connection của người quản trị để chạy các bước setup; Vercel dùng connection của role `lumina_app`.
+Nếu dùng database đã có schema và tài khoản, giữ dữ liệu và dùng connection runtime được cung cấp, không seed lại khi chuyển máy. Nếu database mới, làm đầy đủ [02-SUPABASE.md](02-SUPABASE.md), gồm `db:seed` và `db:role`. Chỉ dùng connection quản trị khi setup/migrate; sau đó chuyển `.env` local và cấu hình Vercel sang role `lumina_app`. Khi nâng cấp, áp dụng đủ migration hiện có đến `003_media_ownership.sql` và cập nhật quyền bằng `db:role`.
 
 Để phát triển, giữ:
 

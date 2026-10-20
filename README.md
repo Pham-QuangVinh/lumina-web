@@ -1,78 +1,138 @@
 # LUMINA FASHION
 
-**Trang mua sắm:** mở link web sẽ thấy trang chủ và sản phẩm ngay khi chưa đăng nhập. Thêm giỏ/mua hàng cần login. Role Guest dùng giao diện khách mua riêng; Admin/Employee vào workspace theo quyền. Giữ tên role Guest, không đổi thành Customer. Xem [Storefront và phân chia giao diện](docs/08-STOREFRONT.md). Phần storefront không cần migration mới.
+Ứng dụng web mua sắm và quản lý cửa hàng thời trang, xây dựng bằng React, Node.js và PostgreSQL theo kiến trúc MVC kết hợp lớp service. Dự án gồm cửa hàng công khai cho khách mua và workspace quản lý theo quyền của nhân viên, quản trị viên.
 
-**Cập nhật mua hàng COD:** nếu đang dùng database từ phiên bản trước, người quản trị chạy `npm run db:migrate` rồi `npm run db:role` bằng connection quản trị trước khi chạy code mới. Không seed lại. Đọc [luồng COD và chính sách](docs/07-SHOPPING.md).
+## Mục lục
 
-Website quản lý cửa hàng thời trang: sản phẩm và biến thể size/màu, kho, đơn hàng, khách hàng, nhà cung cấp, nhân viên, tài khoản, phân quyền và báo cáo.
+- [Chức năng](#chức-năng)
+- [Công nghệ](#công-nghệ)
+- [Cấu trúc dự án](#cấu-trúc-dự-án)
+- [Yêu cầu môi trường](#yêu-cầu-môi-trường)
+- [Cài đặt và cấu hình](#cài-đặt-và-cấu-hình)
+- [Chuẩn bị database](#chuẩn-bị-database)
+- [Chạy dự án](#chạy-dự-án)
+- [Các lệnh có sẵn](#các-lệnh-có-sẵn)
+- [Kiểm thử](#kiểm-thử)
+- [Triển khai Vercel](#triển-khai-vercel)
+- [Xử lý lỗi thường gặp](#xử-lý-lỗi-thường-gặp)
+- [Tài liệu và quy ước đóng góp](#tài-liệu-và-quy-ước-đóng-góp)
 
-Hướng dẫn dưới đây dành cho **máy mới chạy web local và sử dụng lại project Supabase đã tạo, đã có schema/dữ liệu ứng dụng**. Không cần tạo project mới, cài PostgreSQL local, Docker hoặc triển khai Vercel.
+## Chức năng
 
-> Frontend/backend chạy tại máy nhưng database và ảnh vẫn nằm trên Supabase, cần Internet. Dùng cùng project và schema với bản triển khai đồng nghĩa thêm/sửa/xóa tại local cũng thay đổi dữ liệu chung đó, không phải bản sao database độc lập.
+- **Cửa hàng công khai:** xem danh sách, tìm kiếm, lọc sản phẩm Active, xem chi tiết và chính sách mua hàng khi chưa đăng nhập.
+- **Mua hàng:** chọn biến thể size/màu, giỏ hàng, báo giá từ server, đặt hàng COD, lưu thông tin giao hàng, theo dõi và hủy đơn cá nhân khi đủ điều kiện.
+- **Sản phẩm và kho:** quản lý danh mục, sản phẩm, biến thể, ảnh, tồn kho và lịch sử nhập/xuất/điều chỉnh.
+- **Đơn hàng:** tạo đơn nội bộ, sửa chi tiết, cập nhật trạng thái, trừ/hoàn kho trong transaction.
+- **Quản trị:** khách hàng, nhà cung cấp, nhân viên, tài khoản, vai trò/quyền, thông báo, nhật ký hoạt động, dashboard, báo cáo và xuất CSV.
+- **Tài khoản:** đăng nhập bằng username/email, session cookie, duyệt đăng ký, hồ sơ, đổi mật khẩu và đặt lại mật khẩu qua SMTP khi được cấu hình.
 
-## 1. Chuẩn bị trên máy mới
+| Người sử dụng | Quyền mặc định |
+| --- | --- |
+| Chưa đăng nhập | Xem cửa hàng và chính sách; cần đăng nhập để thêm giỏ hoặc mua |
+| `Guest` | Giao diện mua sắm riêng, đặt COD, xem/hủy đơn của mình theo điều kiện |
+| `Employee` | Workspace: xem sản phẩm/danh mục/khách hàng, xử lý kho và đơn, xem thông báo theo quyền |
+| `Admin` | Quản trị toàn hệ thống, gồm tài khoản, phân quyền và báo cáo |
 
-| Thành phần | Yêu cầu |
-|---|---|
-| Node.js | **24.x**, đúng `engines` của dự án; npm đi kèm Node |
-| Source | Đầy đủ repository, gồm `package.json`, `package-lock.json`, `frontend`, `backend`, `shared`, `database` |
-| Supabase | Project đang hoạt động, schema ứng dụng và private bucket ảnh đã có |
-| Cấu hình | Connection PostgreSQL, project URL, server Storage key, tên schema và bucket đang dùng |
-| Đăng nhập | Tài khoản LUMINA đã có trong database, trạng thái Active |
-| Internet | Kết nối được database pooler và Storage của project |
-| Công cụ tùy chọn | Git để clone/pull, VS Code để mở source |
+Tên role khách mua trong mã nguồn là `Guest`. Quyền thực tế được kiểm tra tại API. Đăng ký mới tạo tài khoản chờ Admin duyệt. Checkout hiện chỉ hỗ trợ COD; chưa tích hợp cổng thanh toán online, vận đơn hoặc quy trình hoàn tiền tự động.
 
-Cài [Node.js](https://nodejs.org/en/download), [Git](https://git-scm.com/downloads) và [VS Code](https://code.visualstudio.com/download) nếu cần. Mở lại terminal sau khi cài và kiểm tra:
+## Công nghệ
+
+Phiên bản dưới đây theo `package.json`; `package-lock.json` khóa các phiên bản được cài bằng `npm ci`.
+
+| Lớp | Công nghệ / vai trò |
+| --- | --- |
+| Frontend | React 19, TypeScript 5, Vite 8; CSS thuần; Lucide React cho biểu tượng; Recharts cho biểu đồ |
+| Backend | Node.js 24, TypeScript chạy qua `tsx`; HTTP server, routing và controller tự viết |
+| Kiểm tra dữ liệu | Zod |
+| Database | PostgreSQL, driver `pg`, migration SQL có checksum, transaction và runtime role riêng |
+| Lưu ảnh | Supabase private Storage qua SDK phía server; filesystem khi chạy local không cấu hình Storage |
+| Xử lý ảnh / email | Sharp / Nodemailer |
+| Xác thực | Session cookie, PBKDF2, RBAC, CSRF, giới hạn tần suất request; không dùng Supabase Auth |
+| Kiểm thử | Node assert, jsdom, PGlite và PGlite Socket cho PostgreSQL tạm |
+| Triển khai / CI | Vercel static frontend + Node.js Function; GitHub Actions, Dependabot |
+
+Luồng chính: **React → `/api/...` → kiểm tra request/session/quyền → Controller → Service → Model → PostgreSQL → JSON → React**.
+
+## Cấu trúc dự án
+
+```text
+lumina-mvc-vercel/
+├── api/index.ts                 # Adapter API cho Vercel
+├── backend/
+│   ├── scripts/                 # Migration, seed, runtime role, import SQLite
+│   └── src/
+│       ├── config/              # Môi trường, URL và Storage adapter
+│       ├── controllers/         # Điều phối request/response
+│       ├── data/                # Dữ liệu fashion demo
+│       ├── middleware/          # Session, RBAC, CSRF và bảo mật
+│       ├── models/              # SQL, kết nối, transaction, migration runner
+│       ├── routes/              # Điểm vào routing API
+│       ├── services/            # Nghiệp vụ và validation
+│       ├── app.ts               # Dispatch request
+│       └── server.ts            # HTTP server local, phục vụ API và bản build
+├── database/
+│   ├── migrations/              # 001 initial, 002 checkout, 003 media ownership
+│   └── harden-supabase.sql      # SQL tham khảo gia cố schema Supabase
+├── frontend/
+│   ├── public/                  # Tài nguyên tĩnh
+│   ├── src/
+│   │   ├── components/lumina/   # Storefront, workspace và các màn hình
+│   │   ├── lib/                 # API client, giỏ hàng
+│   │   ├── App.tsx             # Điều hướng và phân chia giao diện theo role
+│   │   └── main.tsx            # Điểm vào React
+│   ├── index.html
+│   └── vite.config.ts          # Dev proxy và build frontend
+├── shared/entities.ts          # Metadata entity/form dùng chung
+├── tests/                      # Kiểm thử API, UI, bảo mật và dữ liệu demo
+├── docs/                       # Hướng dẫn, kết quả kiểm thử, báo cáo và sơ đồ
+├── .github/                    # CI và cấu hình Dependabot
+├── .env.example                # Mẫu cấu hình local, không chứa secret thật
+├── .env.vercel.example         # Mẫu cấu hình triển khai
+├── package.json                # Dependencies và toàn bộ npm scripts
+├── package-lock.json           # Lockfile dùng chung cho cả dự án
+├── tsconfig.json
+└── vercel.json
+```
+
+Xem [bản đồ file và quy tắc dọn dẹp](docs/09-PROJECT-STRUCTURE.md). Dependencies nằm trong `node_modules/`; bản build nằm trong `frontend/dist/`. Các thư mục này, `.env`, chứng chỉ local, uploads và log không đưa vào Git.
+
+## Yêu cầu môi trường
+
+- **Node.js 24.x** và npm đi kèm, đúng `engines` của dự án.
+- Git nếu lấy source bằng clone; VS Code hoặc trình soạn thảo tùy chọn.
+- PostgreSQL đã cấu hình; hướng dẫn chính dùng Supabase PostgreSQL và private Storage.
+- Internet khi dùng database/Storage trên Supabase. Không cần Docker hay PostgreSQL local nếu dùng Supabase.
+- Tài khoản LUMINA đang Active nếu dùng database đã có; tài khoản Supabase Dashboard không phải tài khoản đăng nhập web.
+
+Kiểm tra trong terminal:
 
 ```sh
 node -v
 npm -v
-git --version
 ```
 
-Node cần hiện `v24...`. Chỉ cần Git nếu nhận source qua Git.
+Nếu PowerShell chặn `npm.ps1`, dùng `npm.cmd` thay cho `npm` trong các lệnh dưới đây hoặc mở terminal CMD.
 
-## 2. Nhận source và cài dependencies
+## Cài đặt và cấu hình
 
-Nếu clone, thay `REPOSITORY_URL` bằng URL repository thực tế:
+### 1. Lấy source và cài dependencies
 
 ```sh
 git clone REPOSITORY_URL lumina-mvc-vercel
 cd lumina-mvc-vercel
-```
-
-Nếu nhận ZIP, giải nén rồi mở **thư mục chứa `package.json`** bằng VS Code. Mở terminal tại đó; không chỉ mở riêng `frontend` hoặc `backend`, không mang `node_modules` từ máy cũ sang.
-
-Chạy một lần tại thư mục gốc:
-
-```sh
 npm ci
 ```
 
-Lệnh cài theo `package-lock.json`. Nếu thiếu lockfile, lấy lại đầy đủ source. Dự án dùng một `package.json` chung, không cài dependencies riêng trong frontend/backend.
+Thay `REPOSITORY_URL` bằng URL repository của bạn. Nếu nhận ZIP, giải nén và mở thư mục chứa `package.json`. Dự án dùng một `package.json` chung; mọi lệnh chạy từ thư mục gốc.
 
-## 3. Cấu hình `.env` dùng lại Supabase
+### 2. Tạo `.env`
 
-### Có file cấu hình đã chạy được từ máy cũ
-
-Chuyển riêng `.env` qua kênh riêng tư đến người được phép dùng project rồi đặt cạnh `package.json`. Giữ thông tin database, schema, project URL, server Storage key và bucket đang hoạt động. Chỉnh lại các biến local theo mẫu dưới đây, đặc biệt nếu cấu hình lấy từ Vercel.
-
-Nếu có `DATABASE_CA_FILE` trỏ đến máy cũ, chuyển chứng chỉ CA tin cậy và sửa đường dẫn trên máy mới hoặc dùng `DATABASE_CA_PEM`.
-
-### Chưa có `.env`
-
-Chỉ tạo bản mới khi chưa có `.env`, tránh ghi đè cấu hình đã nhận.
+Nếu chưa có `.env`, sao chép mẫu; giữ file cấu hình hiện có nếu đã được cung cấp.
 
 Windows PowerShell:
 
 ```powershell
 Copy-Item .env.example .env
-```
-
-Windows CMD:
-
-```bat
-copy .env.example .env
 ```
 
 macOS/Linux:
@@ -81,252 +141,193 @@ macOS/Linux:
 cp .env.example .env
 ```
 
-Mở `.env`, thay các giá trị mẫu bằng cấu hình project được chủ dự án cung cấp:
+Điền giá trị thật vào `.env`. Mẫu đi kèm dùng connection quản trị để khởi tạo; khi chạy ứng dụng thường xuyên, chuyển sang runtime role `lumina_app` sau bước chuẩn bị database.
 
-```dotenv
-NODE_ENV=development
-PORT=3000
-APP_ORIGIN=http://localhost:5173
+| Biến | Cách dùng |
+| --- | --- |
+| `NODE_ENV` | `development` khi chạy HTTP local; `production` khi triển khai HTTPS |
+| `PORT` | Cổng backend, mặc định `3000` |
+| `APP_ORIGIN` | `http://localhost:5173` khi dùng Vite; `http://localhost:3000` khi chạy bản build; production là domain HTTPS chính thức |
+| `DATABASE_URL` | Connection PostgreSQL; lấy đúng host/username/port từ project. Supabase transaction pooler thường dùng port `6543` |
+| `DATABASE_SCHEMA` | Schema ứng dụng, mặc định `lumina`; giữ đúng schema khi dùng dữ liệu đã có |
+| `DATABASE_SSL` | `true` khi dùng Supabase; bắt buộc trong production |
+| `DATABASE_POOL_MAX` | Số kết nối tối đa mỗi process, mẫu dùng `2` |
+| `DATABASE_CA_PEM` / `DATABASE_CA_FILE` | CA tin cậy nếu cần; PEM nhận xuống dòng thật hoặc `\n`; đường dẫn file dành cho máy local |
+| `SUPABASE_URL` | URL project chứa Storage |
+| `SUPABASE_STORAGE_KEY` | Server secret hoặc legacy `service_role` key; không dùng anon/publishable key |
+| `SUPABASE_BUCKET` | Private bucket, mặc định `lumina-private` |
+| `DEMO_MODE` / `DEMO_PASSWORD` | Mặc định `false`; chỉ bật demo trên database thử riêng với mật khẩu tự đặt |
+| `INIT_ADMIN_EMAIL` / `INIT_ADMIN_PASSWORD` | Chỉ dùng lúc khởi tạo Admin; mật khẩu tối thiểu 12 ký tự |
+| `INIT_RUNTIME_PASSWORD` | Chỉ dùng khi tạo role `lumina_app`; mật khẩu riêng tối thiểu 16 ký tự |
+| `UPLOADS_DIR` | Mặc định `./uploads`, dùng khi không cấu hình Supabase Storage ở local |
+| `SHIPPING_FEE` / `FREE_SHIPPING_THRESHOLD` | Mặc định phí 30.000đ, miễn phí từ 500.000đ tiền hàng; server chốt khi đặt đơn |
+| `SHOP_SUPPORT_EMAIL` / `SHOP_SUPPORT_PHONE` | Liên hệ cửa hàng hiển thị trong chính sách |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` | SMTP tùy chọn để gửi email reset; mẫu dùng port `587`, secure `false` |
+| `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Tài khoản gửi mail và người gửi |
 
-# Ví dụ pooler khi role lumina_app đã được tạo và cấp quyền.
-DATABASE_URL=postgresql://lumina_app.PROJECT_REF:URL_ENCODED_RUNTIME_PASSWORD@POOLER_HOST:6543/postgres
-DATABASE_SCHEMA=lumina
-DATABASE_SSL=true
-DATABASE_POOL_MAX=2
-DATABASE_CA_PEM=
-DATABASE_CA_FILE=
+Không đưa `.env`, database URL hay Storage key vào Git, React hoặc biến `VITE_*`. Nếu mật khẩu database chứa ký tự đặc biệt, URL-encode phần mật khẩu. Với CA chuyển từ máy cũ, kiểm tra lại đường dẫn `DATABASE_CA_FILE`.
 
-SUPABASE_URL=https://PROJECT_REF.supabase.co
-SUPABASE_STORAGE_KEY=YOUR_SERVER_ONLY_STORAGE_KEY
-SUPABASE_BUCKET=lumina-private
+Khi dùng chung project/schema Supabase, thao tác thêm/sửa/xóa từ local tác động trực tiếp lên dữ liệu chung.
 
-DEMO_MODE=false
-DEMO_PASSWORD=
-SHIPPING_FEE=30000
-FREE_SHIPPING_THRESHOLD=500000
-SHOP_SUPPORT_EMAIL=
-SHOP_SUPPORT_PHONE=
+## Chuẩn bị database
 
-# Không cần các biến INIT để chạy với database đã khởi tạo.
-INIT_ADMIN_EMAIL=
-INIT_ADMIN_PASSWORD=
-INIT_RUNTIME_PASSWORD=
+### Database đã có dữ liệu
 
-# Fallback filesystem local; giữ cấu hình Supabase để dùng ảnh chung.
-UPLOADS_DIR=./uploads
+Dùng connection runtime và schema do chủ project cung cấp. Không cần seed, tạo lại bucket hay bật demo khi chuyển máy. Đăng nhập bằng tài khoản LUMINA hiện có.
 
-# Tùy chọn: gửi email đặt lại mật khẩu.
-SMTP_HOST=
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=
-SMTP_PASSWORD=
-SMTP_FROM=
-```
-
-| Biến | Giá trị cần dùng |
-|---|---|
-| `DATABASE_URL` | Connection PostgreSQL của project đã có; ưu tiên runtime role `lumina_app` đã được tạo/cấp quyền |
-| `DATABASE_SCHEMA` | Schema đã khởi tạo ứng dụng, mặc định `lumina`; không đổi tên khi chuyển máy |
-| `DATABASE_SSL` | Giữ `true` khi kết nối Supabase |
-| `SUPABASE_URL` | URL project chứa bucket ảnh đang dùng |
-| `SUPABASE_STORAGE_KEY` | Server secret key hoặc legacy `service_role`; adapter không dùng anon/publishable key |
-| `SUPABASE_BUCKET` | Tên bucket đã tồn tại, mặc định `lumina-private`; không cần tạo lại hoặc chuyển public |
-| `APP_ORIGIN` | URL frontend local, gồm scheme và port, cũng dùng tạo link reset password |
-| `SMTP_*` | Giữ cấu hình email nếu cần reset qua email; để trống vẫn chạy được các chức năng khác |
-| `SHIPPING_FEE` / `FREE_SHIPPING_THRESHOLD` | Phí mặc định 30.000đ, miễn phí từ 500.000đ tiền hàng; server tính và chốt khi đặt |
-| `SHOP_SUPPORT_EMAIL` / `SHOP_SUPPORT_PHONE` | Điền liên hệ thật để hiển thị trong chính sách mua hàng |
-
-Connection mẫu giả định **role `lumina_app` đã tồn tại**. Không chỉ đổi username từ `postgres` sang `lumina_app` nếu chưa tạo role, và không dùng mật khẩu `postgres` thay cho mật khẩu runtime. Nếu chưa có connection runtime, nhờ chủ project cung cấp hoặc thực hiện setup một lần ở mục 8.
-
-Nếu cần lấy lại connection: mở **đúng project → Connect → Transaction pooler**, lấy host/port từ URL dashboard cấp, mẫu này dùng port 6543. Dùng username/mật khẩu runtime hiện có nếu kết nối bằng role đó. Chỉ URL-encode phần mật khẩu có ký tự đặc biệt, không encode cả URL. Xem [tài liệu kết nối Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres).
-
-**Phân biệt ba loại thông tin:** mật khẩu database để backend kết nối PostgreSQL; Storage key để backend lấy/lưu ảnh; username/email và mật khẩu LUMINA để đăng nhập web. Tài khoản Supabase Dashboard hoặc Supabase Auth không tự trở thành tài khoản LUMINA.
-
-`.env` đã được `.gitignore` loại trừ. Không đưa secrets vào README, Git, ảnh chụp hoặc biến `VITE_*`; frontend không được giữ khóa server. Tham khảo [tài liệu Supabase về API keys](https://supabase.com/docs/guides/getting-started/api-keys) để phân biệt khóa backend với khóa public.
-
-## 4. Chạy để phát triển — hai terminal
-
-Giữ cấu hình:
-
-```dotenv
-NODE_ENV=development
-PORT=3000
-APP_ORIGIN=http://localhost:5173
-DEMO_MODE=false
-```
-
-**Terminal 1 — Backend:**
-
-```sh
-npm run dev:server
-```
-
-Backend nghe port 3000, đọc `.env` và theo dõi thay đổi TypeScript. Khởi động server không tự tạo schema, seed dữ liệu hoặc tạo tài khoản mới.
-
-**Terminal 2 — Frontend:**
-
-```sh
-npm run dev
-```
-
-Mở **[http://localhost:5173](http://localhost:5173)**. Vite phục vụ giao diện và proxy `/api` đến `http://127.0.0.1:3000`.
-
-- Trang chủ mua sắm mở ngay. Chọn **Đăng nhập** và dùng tài khoản LUMINA hiện có: Guest vào giao diện khách mua, Admin/Employee vào workspace. Chuyển máy không tạo tài khoản/mật khẩu mặc định mới.
-- Đổi `INIT_ADMIN_PASSWORD` không đổi mật khẩu Admin đã tồn tại.
-- Tài khoản tự đăng ký là Guest/Pending, cần Admin duyệt Active trước khi đăng nhập.
-- Giữ cả hai terminal mở; dừng bằng `Ctrl+C` ở từng terminal.
-- Có thể mở `http://127.0.0.1:5173`; cookie thuộc từng hostname nên chuyển hostname sẽ cần đăng nhập riêng.
-- Nếu Vite chuyển sang port khác vì 5173 bận, mở URL Vite in ra và cập nhật `APP_ORIGIN` theo URL đó; restart backend sau khi đổi `.env`.
-
-Ở chế độ này mở giao diện tại **5173**, backend tại **3000**. Backend có thể in URL lấy từ `APP_ORIGIN`; biến `PORT` mới xác định cổng Node thực sự lắng nghe.
-
-## 5. Chạy bản build — một terminal
-
-Dùng khi chỉ cần chạy/demo web và không cần tự cập nhật giao diện khi sửa source.
-
-Dừng các terminal dev nếu đang chạy, đổi `.env`:
-
-```dotenv
-NODE_ENV=development
-PORT=3000
-APP_ORIGIN=http://localhost:3000
-DEMO_MODE=false
-```
-
-Chạy tại thư mục gốc:
-
-```sh
-npm run build
-npm start
-```
-
-Mở **[http://localhost:3000](http://localhost:3000)**. Node phục vụ cả frontend đã build và API, không cần thêm Vite. Dừng bằng `Ctrl+C`.
-
-`build` tạo `frontend/dist`; sửa frontend thì build lại. Máy mới vẫn cần cài dependencies đầy đủ vì script start chạy TypeScript qua `tsx`.
-
-Giữ `NODE_ENV=development` cho HTTP localhost dù frontend đã build. Chế độ `production` yêu cầu HTTPS `APP_ORIGIN` và cấu hình cloud, là chế độ triển khai khác. Khi quay lại hai terminal dev, đổi `APP_ORIGIN` về `http://localhost:5173`.
-
-## 6. Kiểm tra web đã chạy đúng
-
-1. Mở `http://localhost:3000/healthz`: nếu backend kết nối được PostgreSQL, trả `{"status":"ok"}`. Đây chỉ là kiểm tra kết nối DB, chưa xác minh schema/quyền/Storage.
-2. Mở `/api/bootstrap` trên URL frontend đang dùng: chưa login thì kỳ vọng JSON có `user: null`, không phải HTML hoặc 503.
-3. Đăng nhập, mở Products và các module được cấp quyền; đối chiếu dữ liệu đúng project.
-4. Mở ảnh sản phẩm đã có để kiểm tra Storage. Nếu thử upload, dùng tài khoản/dữ liệu được phép với PNG/JPEG hợp lệ tối đa 2 MiB; file được lưu thật vào bucket chung.
-5. Những lần chạy sau chỉ cần mở lại server theo cách đã chọn, không cần cài dependencies, migration hoặc seed mỗi lần.
-
-## 7. Bảng lệnh của dự án
-
-Tất cả lệnh chạy tại thư mục chứa `package.json`.
-
-| Lệnh | Công dụng / khi dùng |
-|---|---|
-| `npm ci` | Cài dependencies cho máy mới hoặc khi lockfile thay đổi |
-| `npm run dev:server` | Backend local có watch, đọc `.env` |
-| `npm run dev` | Frontend Vite có proxy API |
-| `npm run typecheck` | Kiểm tra kiểu TypeScript |
-| `npm run build` | Typecheck và build frontend |
-| `npm start` | Node phục vụ frontend build và API; cần build trước |
-| `npm run db:migrate` | Apply migration chưa chạy; cần connection quản trị |
-| `npm run db:seed` | Migration + khởi tạo roles/permissions/Admin khi DB chưa có user; không phải bước cài máy mới với DB đã có |
-| `npm run db:role` | Tạo/cấp quyền runtime role và RLS; tác vụ quản trị sau setup/migration |
-| `npm run db:seed:fashion` | Thêm dữ liệu fashion khi chủ đích cần; đọc docs trước |
-| `npm run db:import -- PATH_TO_SQLITE` | Chuyển dữ liệu SQLite theo quy trình riêng, không dùng để chạy với DB hiện có |
-| `npm run test:embedded` | Build và test API/production/quyền DB với database tạm |
-| `npm run test:shopping` | Kiểm tra UI giỏ/checkout với API giả lập |
-| `npm run test:storefront` | Kiểm tra trang công khai, yêu cầu login khi mua và giao diện theo role |
-| `npm run test:checkout` | Kiểm tra COD, quyền đơn cá nhân, retry và tồn kho bằng DB tạm |
-| `npm run test:navigation` | Kiểm tra điều hướng với API giả lập |
-| `npm run test:request-url` | Kiểm tra URL/origin local |
-| `npm run test:seed:fashion` | Kiểm tra fashion seed |
-| `npm run test:integration` | Integration với DB test riêng; không dùng Supabase đang có dữ liệu |
-| `npm run test:production` | Kiểm thử với môi trường/DB test riêng; có thể dùng harness embedded thay cho setup thủ công |
-
-`test:embedded` dùng PostgreSQL WASM trong RAM qua PGlite và không đọc `.env` để dùng DB cloud. Cổng mặc định 55432 và HTTP test 3199 cần trống. Test local không thay thế xác minh TLS/Storage/deployment thực tế.
-
-## 8. Chỉ khi Supabase chưa khởi tạo hoặc cần migration mới
-
-**Bỏ qua mục này nếu project hiện tại đã chạy được web.** Chuyển máy không yêu cầu seed lại, tạo bucket lại, import dữ liệu hoặc bật demo.
-
-Nếu project mới có nhưng chưa có schema/tài khoản: chủ project dùng connection quản trị `postgres`, điền `INIT_ADMIN_EMAIL`, mật khẩu Admin riêng từ 12 ký tự và `INIT_RUNTIME_PASSWORD` riêng từ 16 ký tự, giữ `DEMO_MODE=false`, rồi chạy:
-
-```sh
-npm run db:seed
-npm run db:role
-```
-
-`db:seed` tự chạy migration, chỉ tạo Admin khi chưa có user; không reset mật khẩu Admin cũ. `db:role` không tự đổi mật khẩu role đã có. Sau setup chuyển `DATABASE_URL` sang runtime role `lumina_app` để chạy web, giữ connection quản trị riêng cho các lần migration.
-
-Khi nhận source có migration mới, người quản trị kiểm tra/backup dữ liệu rồi chạy bằng connection quản trị:
+Nếu source mới có migration chưa áp dụng, backup rồi dùng connection quản trị chạy:
 
 ```sh
 npm run db:migrate
 npm run db:role
 ```
 
-Không chạy bằng runtime role để cố chữa lỗi quyền, không sửa migration đã apply hoặc xóa schema hiện tại để cài lại. Xem [hướng dẫn Supabase đầy đủ](docs/02-SUPABASE.md). Demo seed và import là các tác vụ riêng, không nằm trong luồng chạy máy mới.
+Hiện repository có `001_initial.sql`, `002_customer_checkout.sql` và `003_media_ownership.sql`. Runner chỉ áp dụng migration chưa chạy và kiểm tra checksum migration cũ. Sau khi cập nhật, chuyển lại connection runtime rồi restart/redeploy. Không chỉnh sửa hoặc xóa migration đã áp dụng.
 
-## 9. Xử lý lỗi trên máy mới
+### Database mới, chưa có schema/tài khoản
 
-| Hiện tượng | Cách xử lý |
-|---|---|
-| Không nhận `node` / `npm` | Cài Node 24.x, mở lại terminal, kiểm tra PATH |
-| PowerShell chặn `npm.ps1` | Chọn terminal CMD hoặc dùng `npm.cmd ci`, `npm.cmd run dev`, v.v. |
-| Không tìm thấy `package.json` | Chuyển terminal về thư mục gốc source |
-| Thiếu `.env` / `DATABASE_URL is required` | Đặt `.env` cạnh `package.json`, không để thành `.env.txt`, điền connection và restart backend |
-| `npm ci` lỗi lockfile/engine | Dùng Node 24.x và cặp `package.json` + `package-lock.json` cùng phiên bản |
-| Frontend mở, API proxy error / `ECONNREFUSED` | Chạy backend ở terminal riêng; kiểm tra port 3000 và `.env`. Chỉ chạy Vite chưa đủ |
-| Port 3000 bận / `EADDRINUSE` | Dừng backend cũ hoặc giải phóng cổng. Dev proxy đang cố định đến 3000 nên chỉ đổi `PORT` chưa đủ |
-| `npm start` không có giao diện | Chạy `npm run build` trước, mở port 3000 thay vì 5173 |
-| `password authentication failed` | Kiểm tra password database, đúng role, username pooler có project ref và encode password khi cần; không dùng password tài khoản web |
-| Timeout / `ENETUNREACH` | Kiểm tra mạng, project đang hoạt động, host/port pooler và giới hạn mạng; lấy nguyên host dashboard cấp |
-| Lỗi CA/TLS | Cấu hình trusted CA bằng `DATABASE_CA_PEM` hoặc `DATABASE_CA_FILE` trên máy mới, không tắt xác minh TLS để chữa lỗi |
-| Healthz OK nhưng API lỗi | Kiểm tra schema, bảng và quyền runtime; healthz chỉ chạy `SELECT 1` |
-| `permission denied` / thiếu schema | Nhờ chủ project kiểm tra role, migration và RLS; chỉ setup theo mục 8 khi thật sự cần, không seed/import tùy ý |
-| Tài khoản Pending/Disabled/Locked | Dùng tài khoản LUMINA đúng project; nhờ Admin duyệt/mở; khóa tạm 429 cần chờ 15 phút |
-| 403 / CSRF local | Giữ `NODE_ENV=development`, `APP_ORIGIN` đúng localhost; restart backend, tải lại và login lại; giữ proxy `changeOrigin:false` |
-| Không có ảnh / upload lỗi | Kiểm tra đúng project URL, server Storage key, bucket và quyền; không thay bằng anon key |
-| Upload 422 | PNG/JPEG thật tối đa 2 MiB; không dùng SVG/WebP/HTML hoặc ảnh lỗi |
-| Không nhận email reset | Cần SMTP hoạt động và `SMTP_FROM`; chưa cấu hình thì nhờ Admin đặt lại mật khẩu |
-| Đổi `.env` chưa có tác dụng | Dừng rồi chạy lại backend hoặc `npm start` |
+1. Chuẩn bị Supabase project, connection quản trị và private bucket theo [hướng dẫn Supabase](docs/02-SUPABASE.md).
+2. Điền `.env`: `NODE_ENV=development`, `DEMO_MODE=false`, connection quản trị, `INIT_ADMIN_EMAIL`, `INIT_ADMIN_PASSWORD`, `INIT_RUNTIME_PASSWORD`.
+3. Chạy:
 
-## 10. Công nghệ và mã nguồn
-
-- Frontend: React 19, TypeScript, Vite, CSS, Recharts, Lucide.
-- Backend: Node.js 24 + TypeScript, routing/controller tự viết, Zod, `pg`, Nodemailer, Sharp.
-- Dữ liệu: PostgreSQL và private Storage của Supabase; đăng nhập session cookie và RBAC riêng, không dùng Supabase Auth.
-- Deploy tùy chọn: Vercel static frontend + Node.js Function; chạy local không cần Vercel.
-
-```text
-frontend/src/            React View, CSS, API client, giỏ hàng
-backend/src/app.ts      Kiểm tra request và dispatch
-backend/src/routes/     Điểm vào API
-backend/src/controllers/ Điều phối request/response
-backend/src/services/   Nghiệp vụ và validation
-backend/src/models/     SQL PostgreSQL và transaction
-backend/src/middleware/ Session, RBAC, CSRF
-backend/src/config/     Môi trường, URL, Storage adapter
-backend/scripts/        Migration, seed, runtime role, import
-shared/entities.ts      Metadata form/entity dùng chung
-database/migrations/    Schema và migration SQL
-api/index.ts            Adapter Vercel
-tests/                  Script kiểm thử
+```sh
+npm run db:seed
+npm run db:role
 ```
 
-Luồng: **React View → `/api/...` → kiểm tra request/session → Controller → Service → Model → PostgreSQL → JSON → View**.
+`db:seed` chạy migration và khởi tạo roles/quyền/Admin khi chưa có user; không tạo hàng hóa demo với `DEMO_MODE=false`. Admin đăng nhập bằng username `admin` hoặc email đã cấu hình và mật khẩu đã đặt. Không có mật khẩu Admin dùng chung. Chạy lại không reset Admin cũ.
 
-Admin quản trị toàn hệ thống; Employee mặc định xử lý kho/đơn và xem dữ liệu được cấp quyền; Guest xem sản phẩm Active, đặt COD, xem/hủy đơn cá nhân đủ điều kiện và đọc thông báo của mình. Checkout kiểm tra lại giá/tồn, chốt phí giao hàng, lưu địa chỉ trên đơn và trừ kho trong transaction. Không thu tiền online; COD được thanh toán khi nhận hàng. Guest không được mở Orders nội bộ.
+`db:role` tạo/cấp quyền runtime role và RLS; không tự đổi mật khẩu nếu role đã tồn tại. Sau setup, chuyển `DATABASE_URL` sang `lumina_app.PROJECT_REF` với mật khẩu runtime khi dùng Supabase pooler; giữ host/port/database từ connection được cung cấp. Lưu thông tin quản trị riêng, bỏ các giá trị `INIT_*` khỏi môi trường chạy thường xuyên khi đã lưu an toàn.
 
-## 11. Tài liệu liên quan
+Để bổ sung dữ liệu thời trang vào database thử đã khởi tạo, đọc [fashion demo](docs/06-FASHION-DEMO.md) rồi dùng `npm run db:seed:fashion`. Nếu cần nhập SQLite cũ, đọc [quy trình import](docs/05-TROUBLESHOOTING.md) trước khi seed vào database đích.
 
-- [VS Code và chạy local](docs/01-VS-CODE.md).
-- [Thiết lập Supabase và Storage](docs/02-SUPABASE.md).
-- [Deploy GitHub/Vercel](docs/03-VERCEL-GITHUB.md).
-- [Bảo mật và OWASP](docs/04-OWASP.md).
-- [Troubleshooting, chuyển dữ liệu và backup](docs/05-TROUBLESHOOTING.md).
-- [Dữ liệu fashion demo](docs/06-FASHION-DEMO.md).
-- [Giỏ hàng và checkout](docs/07-SHOPPING.md).
-- [Trang cửa hàng công khai và phân chia giao diện](docs/08-STOREFRONT.md).
-- [Tổng hợp và câu hỏi bảo vệ](docs/bao-ve/BAO-CAO-BAO-VE.md).
-- [ERD tổng thể](docs/bao-ve/diagrams/08-erd-tong-the.png).
-- [Kết quả kiểm thử đã ghi nhận và giới hạn](VALIDATION.md).
+## Chạy dự án
+
+### Phát triển: hai terminal
+
+Giữ `.env`:
+
+```dotenv
+NODE_ENV=development
+PORT=3000
+APP_ORIGIN=http://localhost:5173
+DEMO_MODE=false
+```
+
+Terminal 1, chạy backend:
+
+```sh
+npm run dev:server
+```
+
+Terminal 2, chạy frontend:
+
+```sh
+npm run dev
+```
+
+Mở **http://localhost:5173**. Vite proxy `/api` về `http://127.0.0.1:3000`. Nếu Vite đổi cổng vì cổng bận, mở URL thực tế được in trong terminal. `PORT` quyết định cổng backend; nếu đổi cổng này, sửa cả target proxy trong `frontend/vite.config.ts`.
+
+Có thể dùng hostname `127.0.0.1` ở local; cookie đăng nhập riêng theo hostname. Dừng server bằng `Ctrl+C`; restart backend sau khi sửa `.env`.
+
+### Chạy bản build: một terminal
+
+Dừng các server dev, đặt `APP_ORIGIN=http://localhost:3000` và giữ `NODE_ENV=development` cho HTTP local:
+
+```sh
+npm run build
+npm start
+```
+
+Mở **http://localhost:3000**. Node phục vụ frontend từ `frontend/dist/` và API. Sửa frontend thì build lại. Script start dùng `tsx`, nên máy chạy cần cài dependencies đầy đủ bằng `npm ci`.
+
+Khởi động server không tự migrate hay seed. Build frontend không có nghĩa đang chạy chế độ production; cấu hình production yêu cầu HTTPS, SSL database và Supabase Storage.
+
+### Kiểm tra sau khi chạy
+
+1. Backend local `http://localhost:3000/healthz` trả `{"status":"ok"}` khi kết nối DB thành công; endpoint này chưa kiểm tra schema/quyền/Storage.
+2. `/api/bootstrap` trên URL giao diện trả JSON có `user: null` khi chưa đăng nhập.
+3. Mở trang chủ, đăng nhập và kiểm tra các màn hình được cấp quyền.
+4. Kiểm tra ảnh sản phẩm; nếu thử upload, dùng PNG/JPEG hợp lệ tối đa 2 MiB trên dữ liệu thử được phép.
+
+## Các lệnh có sẵn
+
+| Lệnh | Mục đích |
+| --- | --- |
+| `npm ci` | Cài đúng dependencies trong lockfile |
+| `npm run dev` / `npm run dev:server` | Chạy frontend / backend có watch |
+| `npm run typecheck` | Kiểm tra kiểu TypeScript |
+| `npm run build` | Typecheck rồi build frontend vào `frontend/dist/` |
+| `npm start` | Phục vụ bản build và API bằng Node |
+| `npm run db:migrate` | Áp dụng migration, dùng connection quản trị |
+| `npm run db:seed` | Migration và khởi tạo ban đầu |
+| `npm run db:role` | Tạo/cập nhật quyền runtime role và RLS |
+| `npm run db:seed:fashion` | Thêm dữ liệu fashion demo có chủ đích |
+| `npm run db:import -- PATH_TO_SQLITE` | Import SQLite vào database đích trống theo quy trình riêng |
+| `npm run test:embedded` | Build và chạy integration, checkout, security, production, DB role trên DB tạm |
+| `npm run test:checkout` / `npm run test:security` | Chạy riêng suite backend qua harness DB tạm |
+| `npm run test:shopping` / `npm run test:storefront` | Kiểm tra UI mua hàng / cửa hàng công khai với API giả lập |
+| `npm run test:navigation` / `npm run test:request-url` | Kiểm tra điều hướng / URL và origin |
+| `npm run test:seed:fashion` | Kiểm tra dữ liệu demo bằng DB tạm riêng |
+| `npm run test:integration` / `npm run test:production` | Entry test cấp thấp, cần tự chuẩn bị DB test dùng một lần và biến môi trường; ưu tiên harness `test:embedded` |
+
+## Kiểm thử
+
+Chạy bộ kiểm tra local từ thư mục gốc:
+
+```sh
+npm run test:embedded
+npm run test:shopping
+npm run test:storefront
+npm run test:navigation
+npm run test:request-url
+npm run test:seed:fashion
+```
+
+`test:embedded` tạo PostgreSQL WASM qua PGlite, không lấy connection cloud từ `.env`. Nó đã bao gồm build/typecheck. Cổng mặc định DB `55432` và HTTP test `3199` cần trống; đổi cổng DB qua `TEST_PG_PORT` nếu cần. Fashion test dùng cổng `55434`, đổi qua `FASHION_TEST_PG_PORT`.
+
+Các suite UI dùng jsdom và API giả lập. Kết quả local không thay thế kiểm chứng trình duyệt, TLS, SMTP, Storage và Vercel thực tế. Xem [kết quả kiểm thử và giới hạn](docs/VALIDATION.md). CI chạy embedded, shopping, storefront, navigation, request URL và dependency audit; fashion test có lệnh riêng như trên.
+
+## Triển khai Vercel
+
+1. Kiểm tra build/test và cập nhật đủ migration/quyền database bằng máy quản trị.
+2. Import repository vào Vercel, chọn thư mục gốc `./`, Node.js `24.x`.
+3. Theo `vercel.json`: install `npm ci`, build `npm run build`, output `frontend/dist`.
+4. Tạo biến môi trường theo `.env.vercel.example`: domain HTTPS đúng `APP_ORIGIN`, `NODE_ENV=production`, `DATABASE_SSL=true`, `DEMO_MODE=false`, connection runtime và private Storage.
+5. Deploy, kiểm tra `/api/bootstrap`, đăng nhập và các chức năng bằng dữ liệu thử được phép.
+
+Không đưa connection quản trị hoặc mật khẩu `INIT_*` lên Vercel. Migration/seed không chạy trong build hay mỗi request. Xem [hướng dẫn GitHub → Vercel](docs/03-VERCEL-GITHUB.md) để cấu hình và kiểm chứng đầy đủ.
+
+## Xử lý lỗi thường gặp
+
+| Hiện tượng | Cách xử lý |
+| --- | --- |
+| PowerShell chặn `npm.ps1` | Dùng `npm.cmd` hoặc CMD |
+| Thiếu `package.json` / không tìm thấy `.env` | Chạy tại thư mục gốc; `.env` đặt cạnh `package.json`, không phải `.env.txt` |
+| `npm ci` lỗi engine/lockfile | Dùng Node 24.x và cặp manifest/lockfile cùng phiên bản |
+| Frontend có nhưng API `ECONNREFUSED` | Chạy backend, kiểm tra cổng `3000` và proxy Vite |
+| `EADDRINUSE` | Dừng server cũ hoặc đổi cổng cùng cấu hình liên quan |
+| `npm start` không có giao diện | Chạy `npm run build` trước và mở cổng backend |
+| Lỗi xác thực DB / timeout | Kiểm tra runtime role, mật khẩu đã encode, pooler host/port, mạng và trạng thái project |
+| Lỗi CA/TLS | Cấu hình CA tin cậy; không tắt kiểm tra chứng chỉ để chữa lỗi |
+| Healthz OK nhưng API lỗi schema/quyền | Kiểm tra migration và `db:role` bằng connection quản trị |
+| 403 / CSRF | Local dùng development và origin phù hợp; giữ proxy `changeOrigin:false`, login lại; production dùng đúng domain |
+| Đăng ký nhưng chưa đăng nhập được | Tài khoản mới cần Admin duyệt Active |
+| Upload lỗi / ảnh mất | Kiểm tra private bucket, server Storage key, PNG/JPEG và giới hạn 2 MiB |
+| Không nhận email reset | Kiểm tra SMTP hoặc nhờ Admin đặt lại mật khẩu |
+
+Xem thêm [troubleshooting, import dữ liệu và backup](docs/05-TROUBLESHOOTING.md).
+
+## Tài liệu và quy ước đóng góp
+
+| Nhóm | Tài liệu |
+| --- | --- |
+| Cài đặt và vận hành | [VS Code](docs/01-VS-CODE.md), [Supabase](docs/02-SUPABASE.md), [Vercel](docs/03-VERCEL-GITHUB.md), [xử lý lỗi](docs/05-TROUBLESHOOTING.md) |
+| Chức năng và dữ liệu | [Fashion demo](docs/06-FASHION-DEMO.md), [checkout COD](docs/07-SHOPPING.md), [storefront](docs/08-STOREFRONT.md) |
+| Tổ chức mã nguồn | [Bản đồ file và quy tắc dọn dẹp](docs/09-PROJECT-STRUCTURE.md) |
+| Bảo mật và kiểm chứng | [OWASP](docs/04-OWASP.md), [kết quả kiểm thử](docs/VALIDATION.md), [báo cáo bảo mật](docs/bao-ve/BAO-CAO-BAO-MAT-OWASP.md) |
+| Báo cáo đồ án | [Tài liệu bảo vệ](docs/bao-ve/BAO-CAO-BAO-VE.md), [Mermaid](docs/bao-ve/SO-DO.mmd), [ERD tổng thể](docs/bao-ve/diagrams/08-erd-tong-the.png) |
+
+Đặt thay đổi giao diện ở `frontend/src/`, nghiệp vụ ở `backend/src/services/`, SQL ở `backend/src/models/`. Khi đổi schema, thêm migration mới rồi cập nhật quyền runtime. Chạy build và các suite liên quan trước khi gửi thay đổi; cập nhật tài liệu khi đổi cách chạy hoặc cấu hình.
+
+Không commit dependencies, build output, log, ảnh upload, dữ liệu dump, `.env` hoặc khóa riêng. Giữ `package-lock.json` đồng bộ với dependencies. Repository hiện chưa có file `LICENSE`; chưa công bố giấy phép mã nguồn mở.

@@ -1,6 +1,6 @@
 # LUMINA FASHION — Tài liệu ôn tập và bảo vệ đồ án
 
-Ngày cập nhật: **17/10/2026**, gồm phiên bản checkout COD và migration 002. Đã kiểm thử bằng database tạm. Sau khi người dùng chạy migration/role, đã xác minh chỉ đọc schema 002, TLS và kết nối runtime trên Supabase; web local và health check hoạt động. Chưa tạo/hủy đơn thử trên database chung, chưa xác minh Storage/Vercel live. Kết quả chi tiết và giới hạn nằm trong VALIDATION.md.
+Ngày cập nhật: **17/10/2026**, gồm phiên bản checkout COD và migration 002. Đã kiểm thử bằng database tạm. Sau khi người dùng chạy migration/role, đã xác minh chỉ đọc schema 002, TLS và kết nối runtime trên Supabase; web local và health check hoạt động. Chưa tạo/hủy đơn thử trên database chung, chưa xác minh Storage/Vercel live. Kết quả chi tiết và giới hạn nằm trong [kết quả kiểm thử](../VALIDATION.md).
 
 ## 1. Giới thiệu trong 60–90 giây
 
@@ -327,7 +327,7 @@ CI hiện có: push/PR → GitHub Actions → Node 24 → npm ci → test:embedd
 | test:request-url | Host/origin/request URL | Tập trung adapter URL |
 | test:seed:fashion | Seed dữ liệu fashion | Xem script trước khi chạy |
 
-Lần cập nhật 17/10/2026 đã chạy `test:embedded`: 183 integration + 53 checkout + 9 production + 7 DB role = 252 lượt ghi nhận, kèm assertion nghiệp vụ/upgrade. Shopping UI, navigation và 55 kiểm tra request URL cũng đạt. Snapshot 07/10 từng ghi 179 lượt và audit 0 advisory; chưa chạy audit mới nên không dùng con số đó làm kết quả hiện tại. Đã xác minh TLS/schema/runtime Supabase sau nâng cấp; chưa kiểm tra live Storage/Vercel hoặc load test/pentest/visual QA trình duyệt thật; xem VALIDATION.md.
+Lần cập nhật 17/10/2026 đã chạy `test:embedded`: 183 integration + 53 checkout + 9 production + 7 DB role = 252 lượt ghi nhận, kèm assertion nghiệp vụ/upgrade. Shopping UI, navigation và 55 kiểm tra request URL cũng đạt. Snapshot 07/10 từng ghi 179 lượt và audit 0 advisory; chưa chạy audit mới nên không dùng con số đó làm kết quả hiện tại. Đã xác minh TLS/schema/runtime Supabase sau nâng cấp; chưa kiểm tra live Storage/Vercel hoặc load test/pentest/visual QA trình duyệt thật; xem [kết quả kiểm thử](../VALIDATION.md).
 
 ## 11. Bộ câu hỏi giảng viên có thể hỏi và gợi ý trả lời
 
@@ -434,6 +434,6 @@ Chuẩn bị sẵn ba tài khoản Active, một customer, sản phẩm Active c
 
 ## 14. Đọc file nào trước buổi bảo vệ?
 
-Ưu tiên: `package.json` → `frontend/src/App.tsx` → `backend/src/app.ts` → `controllers/apiController.ts` → `middleware/security.ts` → `services/businessService.ts` → `models/businessModel.ts` → `models/database.ts` → migration → `shopping.tsx` → `vercel.json`/`api/index.ts` → `VALIDATION.md`.
+Ưu tiên: `package.json` → `frontend/src/App.tsx` → `backend/src/app.ts` → `controllers/apiController.ts` → `middleware/security.ts` → `services/businessService.ts` → `models/businessModel.ts` → `models/database.ts` → migration → `shopping.tsx` → `vercel.json`/`api/index.ts` → `docs/VALIDATION.md`.
 
 Sơ đồ PNG được cập nhật cho checkout COD và ownership. `SO-DO.mmd` chứa Mermaid; `tools/render-diagrams.mjs` tạo các PNG liên quan. Checkout kết nối Service/Model tạo đơn nhưng không cấp quyền Orders nội bộ cho Guest. ERD tổng thể có 23 bảng và 23 FK sau migration 002.

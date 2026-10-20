@@ -2,7 +2,7 @@
 
 **Storefront công khai không cần đổi quyền Supabase:** giữ schema và bucket private. Backend chỉ phục vụ ảnh qua `/api/store/media/:key` khi được sản phẩm Active tham chiếu; `/api/media/:key` và ảnh hồ sơ vẫn cần session. Không tạo policy bucket public để mở trang chủ. Không có migration mới ngoài checkout 002 cho thay đổi giao diện này.
 
-**Nâng cấp từ bản trước:** checkout COD cần `002_customer_checkout.sql`. Backup, dùng connection quản trị chạy `npm run db:migrate`, sau đó `npm run db:role`, rồi chuyển lại runtime connection và restart/redeploy. Không seed lại dữ liệu hiện có. Migration thêm liên kết customer–user, buyer trên order, snapshot giao hàng, phí và khóa retry; hướng dẫn tại [07-SHOPPING.md](07-SHOPPING.md).
+**Nâng cấp từ bản trước:** repository hiện có migration `001_initial.sql`, `002_customer_checkout.sql` và `003_media_ownership.sql`. Backup, dùng connection quản trị chạy `npm run db:migrate`, sau đó `npm run db:role`, rồi chuyển lại runtime connection và restart/redeploy. Không seed lại dữ liệu hiện có. Migration 002 thêm dữ liệu checkout; migration 003 bổ sung ownership ảnh upload. Xem [checkout](07-SHOPPING.md) và [báo cáo bảo mật](bao-ve/BAO-CAO-BAO-MAT-OWASP.md).
 
 ## 1. Tạo project
 
@@ -87,7 +87,7 @@ Các bảng phải có `rowsecurity=true`; `lumina_app` phải `rolsuper=false`,
 
 Lấy lại connection Transaction pooler, thay username từ `postgres.PROJECT_REF` thành **`lumina_app.PROJECT_REF`**, thay mật khẩu bằng `INIT_RUNTIME_PASSWORD` đã dùng khi tạo role. Hostname, port 6543 và `/postgres` giữ nguyên.
 
-Vercel chỉ nhận connection này; không đưa connection migration/Admin lên Vercel. Xóa `INIT_ADMIN_PASSWORD` và `INIT_RUNTIME_PASSWORD` khỏi `.env` sau setup nếu bạn đã cất ở nơi riêng. Admin vẫn đăng nhập bằng mật khẩu đã seed. Giữ connection quản trị ở máy riêng để chạy migration sau này.
+Vercel chỉ nhận connection này; không đưa connection migration/Admin lên Vercel. Local cũng chuyển sang runtime connection sau setup. Xóa `INIT_ADMIN_PASSWORD` và `INIT_RUNTIME_PASSWORD` khỏi `.env` sau setup nếu bạn đã cất ở nơi riêng. Admin vẫn đăng nhập bằng mật khẩu đã seed. Giữ connection quản trị riêng để chạy migration sau này.
 
 Nếu có database D1/SQLite cũ, đọc phần chuyển dữ liệu trong [05-TROUBLESHOOTING.md](05-TROUBLESHOOTING.md) **trước khi seed vào database đích**.
 

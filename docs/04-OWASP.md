@@ -77,7 +77,7 @@ npm run build
 npm run test:integration
 ```
 
-Test production cần database trống khác và TLS; script cố tình bật `DATABASE_SSL=true`. Kết quả đã chạy trong quá trình chuẩn bị source được mô tả ở `VALIDATION.md`; cloud Storage, TLS live và Vercel live cần kiểm tra sau khi bạn cấu hình tài khoản.
+Test production cần database trống khác và TLS; script cố tình bật `DATABASE_SSL=true`. Kết quả đã chạy trong quá trình chuẩn bị source được mô tả ở [VALIDATION.md](VALIDATION.md); cloud Storage, TLS live và Vercel live cần kiểm tra sau khi bạn cấu hình tài khoản.
 
 ## Báo cáo kiểm thử
 
