@@ -1,6 +1,8 @@
 # LUMINA FASHION — Tài liệu ôn tập và bảo vệ đồ án
 
-Ngày cập nhật: **17/10/2026**, gồm phiên bản checkout COD và migration 002. Đã kiểm thử bằng database tạm. Sau khi người dùng chạy migration/role, đã xác minh chỉ đọc schema 002, TLS và kết nối runtime trên Supabase; web local và health check hoạt động. Chưa tạo/hủy đơn thử trên database chung, chưa xác minh Storage/Vercel live. Kết quả chi tiết và giới hạn nằm trong [kết quả kiểm thử](../VALIDATION.md).
+Ngày cập nhật: **20/10/2026**, đối chiếu công nghệ, luồng hoạt động và schema mã nguồn đến migration 003. ERD hiện có **24 bảng và 24 FK**, gồm bảng ownership ảnh `uploaded_media` và bảng kỹ thuật `schema_migrations`. Xem [mô tả công nghệ, luồng hoạt động và ERD](CONG-NGHE-LUONG-HOAT-DONG-ERD.md) để theo dõi từng bước và dữ liệu đọc/ghi, [ERD Mermaid độc lập](ERD.mmd) để chỉnh sửa sơ đồ.
+
+Phạm vi cloud từng xác minh ngày 17/10: chỉ đọc schema 002, TLS và kết nối runtime trên Supabase; web local và health check hoạt động. Không suy ra migration 003 hoặc Storage/Vercel live đã được xác minh từ lần cập nhật tài liệu này. Kết quả chi tiết và giới hạn nằm trong [kết quả kiểm thử](VALIDATION.md).
 
 ## 1. Giới thiệu trong 60–90 giây
 
@@ -8,7 +10,7 @@ Ngày cập nhật: **17/10/2026**, gồm phiên bản checkout COD và migratio
 
 **Tên đề tài phù hợp:** “Website quản lý cửa hàng thời trang LUMINA FASHION và đặt hàng COD với phân quyền, quản lý tồn kho”. Không khẳng định có thanh toán online, tích hợp vận chuyển hoặc đổi trả tự động.
 
-**Giao diện hiện tại:** khách chưa đăng nhập mở link thấy storefront công khai; xem sản phẩm/chi tiết/chính sách không cần tài khoản, thêm giỏ/mua cần login. Role Guest đã đăng nhập dùng cùng shell mua sắm riêng, không render workspace hoặc tải nền module quản lý. Admin/Employee login vào workspace theo quyền. Tên role Guest được giữ nguyên; khách vãng lai user null không phải một role mới. Không cần migration bổ sung cho storefront. Xem [08-STOREFRONT.md](../08-STOREFRONT.md).
+**Giao diện hiện tại:** khách chưa đăng nhập mở link thấy storefront công khai; xem sản phẩm/chi tiết/chính sách không cần tài khoản, thêm giỏ/mua cần login. Role Guest đã đăng nhập dùng cùng shell mua sắm riêng, không render workspace hoặc tải nền module quản lý. Admin/Employee login vào workspace theo quyền. Tên role Guest được giữ nguyên; khách vãng lai user null không phải một role mới. Không cần migration bổ sung cho storefront. Xem [08-STOREFRONT.md](../huong-dan-cau-hinh/08-STOREFRONT.md).
 
 Kiểm chứng storefront: build, 273 lượt embedded (183 integration + 74 checkout/public API + 9 production + 7 DB role), UI storefront/shopping/navigation và 55 URL checks đạt. Đã xem desktop/mobile 390px bằng Edge với dữ liệu giả lập, và smoke test chỉ đọc catalog/policy công khai trên cấu hình Supabase (200), Users chưa login (401). Không tạo đơn thử hoặc đổi dữ liệu cloud; Storage live chưa được xác minh do không có ảnh upload được công bố trong dữ liệu kiểm tra.
 
@@ -154,7 +156,7 @@ Giỏ vẫn dùng state + sessionStorage theo user/tab, tối đa 99/variant và
 
 `customers.user_id` liên kết hồ sơ với session user bằng FK+unique, không nối theo email. `orders.buyer_id` là chủ đơn; thông tin shipping và shipping_fee lưu snapshot. API `/my-orders` kiểm ownership, không cấp Guest quyền Orders nội bộ. Đơn cũ buyer_id null không tự gán cho tài khoản.
 
-Checkout key/fingerprint giúp retry trả đúng đơn cũ, không trừ kho hai lần. Khách tự hủy Pending/Unpaid; hoàn kho có guard trong transaction. Thông báo riêng dùng `notifications.target_user_id`, không phát đơn cá nhân cho mọi Guest. Địa chỉ lần đặt thành công được điền lại; sửa customer không thay địa chỉ trên đơn cũ. Chính sách có trang riêng, đổi trả 7 ngày do cửa hàng xử lý, chưa có workflow hoàn tiền tự động. Chi tiết: [07-SHOPPING.md](../07-SHOPPING.md).
+Checkout key/fingerprint giúp retry trả đúng đơn cũ, không trừ kho hai lần. Khách tự hủy Pending/Unpaid; hoàn kho có guard trong transaction. Thông báo riêng dùng `notifications.target_user_id`, không phát đơn cá nhân cho mọi Guest. Địa chỉ lần đặt thành công được điền lại; sửa customer không thay địa chỉ trên đơn cũ. Chính sách có trang riêng, đổi trả 7 ngày do cửa hàng xử lý, chưa có workflow hoàn tiền tự động. Chi tiết: [07-SHOPPING.md](../huong-dan-cau-hinh/07-SHOPPING.md).
 
 ![Giỏ và đơn nghiệp vụ](diagrams/06-phan-quyen-va-shopping.png)
 
@@ -199,13 +201,13 @@ Khách chưa login (user null) xem home/catalog/chi tiết/chính sách và ản
 - Admin có thể cấp Employee quyền product create/edit/delete vì các permission này không nằm trong danh sách Admin-only; mặc định Employee chưa có.
 - Guest không có trang Categories riêng nhưng dashboard giới hạn vẫn trả thống kê danh mục; sản phẩm vẫn có thông tin danh mục để xem.
 - API products thực sự bỏ `cost`, supplier và stock cho Guest; detail variant chỉ có id/SKU/size/color/available. Đây là lọc dữ liệu server, không chỉ ẩn cột UI.
-- Employee vẫn nhận một số chỉ số tổng hợp doanh thu/số nhân viên/số khách trên dashboard, dù không có quyền mở Reports/Employees. Nếu muốn giới hạn theo từng metric, cần thiết kế thêm.
+- Dashboard chỉ trả counts sản phẩm, thống kê danh mục và cờ limited khi thiếu `report.view`; số liệu doanh thu/nhân viên/khách hàng chỉ được nạp sau kiểm tra quyền này. Employee mặc định không có `report.view`.
 - Thông báo có audience All/Admin/Employee/Guest; trạng thái đã đọc được lưu riêng theo user qua notification_reads.
 - UI ẩn nút chỉ giúp trải nghiệm; backend kiểm tra quyền mới là biện pháp bảo vệ thật.
 
 ## 6. Cơ sở dữ liệu và ERD
 
-Migration ban đầu tạo **22 bảng**; runner tạo thêm `schema_migrations` → **23 bảng**. Migration 002 chỉ thêm cột, FK và index, không tạo bảng mới. Phiên bản cũ của tài liệu đã đếm thiếu một bảng.
+Migration 001 tạo **22 bảng / 20 FK**; runner tạo thêm `schema_migrations`. Migration 002 thêm 3 FK cùng các cột/index checkout, không tạo bảng mới. Migration 003 thêm `uploaded_media` và FK `user_id` tới users. Tổng schema mã nguồn hiện có **23 bảng ứng dụng + 1 bảng migration = 24 bảng, 24 FK**. Đây là mô hình sau khi áp đủ migration, không phải xác nhận schema cloud hiện tại.
 
 | Nhóm | Bảng | Ý nghĩa |
 |---|---|---|
@@ -216,7 +218,12 @@ Migration ban đầu tạo **22 bảng**; runner tạo thêm `schema_migrations`
 | RBAC | roles, permissions, user_roles, role_permissions | Quan hệ nhiều-nhiều role/user và role/permission |
 | Xác thực | sessions, password_reset_tokens, rate_limits | Phiên đăng nhập, reset một lần, hạn tần suất |
 | Hệ thống | notifications, notification_reads, activity_logs, settings | Thông báo, đã đọc, audit, cấu hình seed |
+| Ảnh | uploaded_media | URL upload và tài khoản sở hữu; bytes nằm ngoài DB |
 | Migration | schema_migrations | Tên file, SHA-256 checksum, thời điểm apply |
+
+![ERD tổng thể 24 bảng](diagrams/08-erd-tong-the.png)
+
+Mô tả từng quan hệ, cardinality, khóa ghép và bảng đọc/ghi theo nghiệp vụ: [công nghệ, luồng hoạt động và ERD](CONG-NGHE-LUONG-HOAT-DONG-ERD.md#8-erd-tổng-thể-và-cách-đọc). Mã sơ đồ riêng: [ERD.mmd](ERD.mmd).
 
 ![ERD](diagrams/05-erd.png)
 
@@ -231,6 +238,7 @@ Quan hệ chính:
 - User N–N Role qua user_roles; Role N–N Permission qua role_permissions. UI/nghiệp vụ hiện gán một role/user, nhưng schema có thể biểu diễn nhiều role.
 - User 1–N Session/ResetToken/AuditLog; User N–N Notification qua notification_reads.
 - User 1–0..1 Customer qua customers.user_id unique nullable; User 1–N Order qua buyer_id nullable (khác created_by); User 1–N Notification riêng qua target_user_id nullable. Các liên kết mới không tự gán dữ liệu lịch sử theo email.
+- User 1–N uploaded_media qua user_id NOT NULL; URL là PK. Các trường image/avatar là text, không có FK tới uploaded_media; backend kiểm quyền khi gán/đọc. inventory_transactions không có FK order_id, liên hệ mã đơn qua note.
 
 **Ràng buộc:** PK, FK, unique username/email dạng lower, SKU sản phẩm/variant duy nhất, bộ product_id+size+color duy nhất, inventory.variant_id duy nhất, số lượng kho không âm, quantity chi tiết đơn >0, total >=0. Tiền dùng `numeric(14,2)`; driver chuyển sang Number theo giới hạn ứng dụng. Không nên khẳng định mọi phép toán tiền đã dùng decimal chuyên dụng ở tầng JS.
 
@@ -293,7 +301,7 @@ Bản rà soát bổ sung ngày 17/10/2026: xem [Báo cáo bảo mật OWASP](BA
 | Audit và lỗi | Activity log, X-Request-ID, lỗi generic, log không in body/password | Chưa có alert tập trung/SIEM, DB admin vẫn có quyền quản trị logs |
 | Supply chain | Lockfile, npm ci, audit cả dev trong CI, Dependabot, action pin SHA | Audit tại lần rà soát bảo mật: 0 advisory; không thay thế review mã và kiểm tra vận hành |
 
-`docs/04-OWASP.md` tổ chức theo **OWASP Top 10:2025**. Khi giảng viên dùng 2021, phải nói rõ phiên bản, không nhầm số thứ tự giữa hai bản. Tài liệu này không xác nhận dự án “đạt chứng chỉ OWASP” hay “bảo mật tuyệt đối”.
+`docs/huong-dan-cau-hinh/04-OWASP.md` tổ chức theo **OWASP Top 10:2025**. Khi giảng viên dùng 2021, phải nói rõ phiên bản, không nhầm số thứ tự giữa hai bản. Tài liệu này không xác nhận dự án “đạt chứng chỉ OWASP” hay “bảo mật tuyệt đối”.
 
 Giới hạn hiện tại: chưa MFA/SSO, chưa payment gateway, chưa rate limit tổng thể cho mọi API/WAF riêng, chưa load test/pentest đầy đủ. CSP Vercel còn `style-src 'unsafe-inline'`; local HTTP server khai báo CSP chặt hơn. Không suy ra cấu hình cloud thật đã đúng từ file cấu hình mẫu.
 
@@ -329,7 +337,7 @@ CI hiện có: push/PR → GitHub Actions → Node 24 → npm ci → test:embedd
 | test:request-url | Host/origin/request URL | Tập trung adapter URL |
 | test:seed:fashion | Seed dữ liệu fashion | Xem script trước khi chạy |
 
-Lần cập nhật 17/10/2026 đã chạy `test:embedded`: 183 integration + 53 checkout + 9 production + 7 DB role = 252 lượt ghi nhận, kèm assertion nghiệp vụ/upgrade. Shopping UI, navigation và 55 kiểm tra request URL cũng đạt. Snapshot 07/10 từng ghi 179 lượt và audit 0 advisory; chưa chạy audit mới nên không dùng con số đó làm kết quả hiện tại. Đã xác minh TLS/schema/runtime Supabase sau nâng cấp; chưa kiểm tra live Storage/Vercel hoặc load test/pentest/visual QA trình duyệt thật; xem [kết quả kiểm thử](../VALIDATION.md).
+Lần cập nhật 17/10/2026 đã chạy `test:embedded`: 183 integration + 53 checkout + 9 production + 7 DB role = 252 lượt ghi nhận, kèm assertion nghiệp vụ/upgrade. Shopping UI, navigation và 55 kiểm tra request URL cũng đạt. Snapshot 07/10 từng ghi 179 lượt và audit 0 advisory; chưa chạy audit mới nên không dùng con số đó làm kết quả hiện tại. Đã xác minh TLS/schema/runtime Supabase sau nâng cấp; chưa kiểm tra live Storage/Vercel hoặc load test/pentest/visual QA trình duyệt thật; xem [kết quả kiểm thử](VALIDATION.md).
 
 ## 11. Bộ câu hỏi giảng viên có thể hỏi và gợi ý trả lời
 
@@ -436,6 +444,6 @@ Chuẩn bị sẵn ba tài khoản Active, một customer, sản phẩm Active c
 
 ## 14. Đọc file nào trước buổi bảo vệ?
 
-Ưu tiên: `package.json` → `frontend/src/App.tsx` → `backend/src/app.ts` → `controllers/apiController.ts` → `middleware/security.ts` → `services/businessService.ts` → `models/businessModel.ts` → `models/database.ts` → migration → `shopping.tsx` → `vercel.json`/`api/index.ts` → `docs/VALIDATION.md`.
+Ưu tiên: `package.json` → `frontend/src/App.tsx` → `backend/src/app.ts` → `controllers/apiController.ts` → `middleware/security.ts` → `services/businessService.ts` → `models/businessModel.ts` → `models/database.ts` → migration → `shopping.tsx` → `vercel.json`/`api/index.ts` → `docs/bao-ve/VALIDATION.md`.
 
-Sơ đồ PNG được cập nhật cho checkout COD và ownership. `SO-DO.mmd` chứa Mermaid; `tools/render-diagrams.mjs` tạo các PNG liên quan. Checkout kết nối Service/Model tạo đơn nhưng không cấp quyền Orders nội bộ cho Guest. ERD tổng thể có 23 bảng và 23 FK sau migration 002.
+Sơ đồ PNG được cập nhật cho checkout COD và ownership đến migration 003, gồm **24 bảng và 24 FK**. [ERD.mmd](ERD.mmd) chứa ERD độc lập; `SO-DO.mmd` chứa các khối Mermaid; `tools/render-diagrams.mjs` tạo PNG. [Tài liệu công nghệ và luồng hoạt động](CONG-NGHE-LUONG-HOAT-DONG-ERD.md) mô tả request, đăng nhập, checkout/retry, xử lý/hủy đơn, kho, ảnh và cách các bước dùng bảng dữ liệu. Checkout không cấp quyền Orders nội bộ cho Guest.

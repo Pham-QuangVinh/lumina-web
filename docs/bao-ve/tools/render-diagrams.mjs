@@ -9,7 +9,7 @@ const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll
 const text=(x,y,s,size=22,color='#182c49',weight=400)=>`<text x="${x}" y="${y}" font-family="Arial, sans-serif" font-size="${size}" fill="${color}" font-weight="${weight}">${esc(s)}</text>`;
 const rect=(x,y,w,h,fill='white')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="13" fill="${fill}" stroke="#cdd8e8" stroke-width="2"/>`;
 async function png(name,title,sub,w,h,body){
- const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#f4f7fc"/>${text(60,60,title,36,'#182c49',700)}${text(60,102,sub,21,'#536781')}${body}${text(60,h-25,'LUMINA FASHION | Checkout COD / migration 002 | 17/10/2026 | Cloud migration chưa được áp dụng bởi bộ tạo sơ đồ',17,'#64748b')}</svg>`;
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#f4f7fc"/>${text(60,60,title,36,'#182c49',700)}${text(60,102,sub,21,'#536781')}${body}${text(60,h-25,'LUMINA FASHION | Schema mã nguồn: migration 001–003 | 20/10/2026 | Không xác nhận trạng thái cloud',17,'#64748b')}</svg>`;
  await sharp(Buffer.from(svg)).png().toFile(`${out}/${name}.png`);
 }
 function flowBox(x,y,w,h,title,lines,col='#2563eb'){
@@ -69,6 +69,7 @@ n('employees',670,1320,'auth',['PK id; UK email','name, department, position','j
 n('users',1260,1320,'auth',['PK id; UK username/email','FK? employee_id → employees','password_hash, status','failed_attempts, locked_until','name, phone, avatar'],260);
 n('sessions',1850,1320,'auth',['PK token_hash; FK user_id','csrf, expires_at'],170);
 n('activity_logs',2440,1320,'system',['PK id; FK? user_id','action, resource, ip, created_at'],170);
+n('uploaded_media',2440,1720,'system',['PK url; FK user_id → users','created_at; URL PNG/JPEG nội bộ','File nằm ở Storage / filesystem'],195);
 n('notifications',80,1720,'system',['PK id; FK? target_user_id','title, message, audience','Target user ưu tiên hơn audience'],200);
 n('notification_reads',670,1720,'system',['PK,FK user_id','PK,FK notification_id','PK ghép (user_id,notification_id)'],195);
 n('user_roles',1260,1720,'auth',['PK,FK user_id; PK,FK role_id','PK ghép (user_id,role_id)'],170);
@@ -102,6 +103,7 @@ e('permissions','role_permissions',[[2440,2150],[2290,2150]],'permission_id',229
 e('users','notification_reads',[[1320,1580],[1320,1640],[900,1640],[900,1720]],'user_id',1040,1620);
 e('notifications','notification_reads',[[520,1815],[670,1815]],'notification_id',521,1793);
 e('users','notifications',[[1260,1530],[560,1530],[560,1610],[300,1610],[300,1720]],'target_user_id?',80,1580,false,true);
+e('users','uploaded_media',[[1700,1530],[2340,1530],[2340,1815],[2440,1815]],'user_id',2345,1793);
 
 async function erd(name,title,ids,height=2800){
  const selected=nodes.filter(n=>!ids||ids.includes(n.id));
@@ -117,11 +119,11 @@ async function erd(name,title,ids,height=2800){
  for(const n of selected){const col=colors[n.group];b+=rect(n.x,n.y,n.w,n.h)+`<rect x="${n.x}" y="${n.y}" width="${n.w}" height="56" rx="10" fill="${col}"/>`+text(n.x+18,n.y+37,n.id,25,'white',700)+n.fields.map((s,i)=>text(n.x+18,n.y+89+i*32,s,21)).join('');}
  for(const e of relations)b+=text(e.lx,e.ly,e.label,18,colors[nodes.find(n=>n.id===e.c).group],600);
  b+=rect(2440,200,440,480)+['CHÚ GIẢI','PK: khóa chính; FK: khóa ngoại','UK: unique; FK?: cho phép NULL','|| — o< : một đến 0..nhiều','o| — o< : cha có thể không có','|| — o| : một đến 0..một','Đường nối: cha → con','Tên cạnh là FK tại bảng con.','N:N dùng bảng nối.','Checkout key unique theo buyer.','Đơn nội bộ cũ: buyer_id null.'].map((s,i)=>text(2460,242+i*39,s,i?22:27,'#334a69',i?400:700)).join('');
- if(height>2000)b+=['LƯU Ý MÔ HÌNH','customer.user_id unique: tối đa một hồ sơ mua hàng / tài khoản.','orders: buyer_id là chủ đơn; created_by là người tạo, có thể khác.','notifications.target_user_id: chỉ người nhận xem thông báo riêng.','Snapshot shipping_* không đổi khi sửa hồ sơ khách hàng.','inventory_transactions.employee_id thực tế tham chiếu users.id.','Giỏ sessionStorage, chưa có bảng cart; chính sách trả hàng chưa có bảng workflow.'].map((s,i)=>text(1260,2370+i*38,s,i?22:27,'#536781',i?400:700)).join('');
+ if(height>2000)b+=['LƯU Ý MÔ HÌNH','customers.user_id unique: tối đa một hồ sơ mua hàng / tài khoản.','orders: buyer_id là chủ đơn; created_by là người tạo, có thể khác.','notifications.target_user_id: chỉ người nhận xem thông báo riêng.','Snapshot shipping_* không đổi khi sửa hồ sơ khách hàng.','inventory_transactions.employee_id thực tế tham chiếu users.id.','uploaded_media lưu owner; products.image / avatar không có FK đến URL.','Giỏ sessionStorage, chưa có bảng cart hoặc workflow đổi trả.'].map((s,i)=>text(1260,2370+i*38,s,i?22:27,'#536781',i?400:700)).join('');
  await png(name,title,`${selected.length} bảng hiển thị • ${relations.length} FK • Thuộc tính chính; cột thời gian/phụ được rút gọn`,3000,height,b);
 }
-await erd('08-erd-tong-the','08 / ERD TỔNG THỂ — CHECKOUT COD',null);
+await erd('08-erd-tong-the','08 / ERD TỔNG THỂ — CHECKOUT COD VÀ MEDIA',null);
 await erd('05-erd','05 / ERD SẢN PHẨM, KHO, ĐƠN VÀ CHỦ SỞ HỮU',['categories','suppliers','products','product_variants','inventory','inventory_transactions','customers','orders','order_items','users'],1740);
-await erd('07-erd-tai-khoan','07 / ERD TÀI KHOẢN, PHÂN QUYỀN VÀ THÔNG BÁO',['employees','users','sessions','password_reset_tokens','activity_logs','notifications','notification_reads','roles','permissions','user_roles','role_permissions','customers','orders','rate_limits','settings','schema_migrations']);
-if(nodes.length!==23||edges.length!==23)throw new Error('ERD entity/FK count mismatch');
+await erd('07-erd-tai-khoan','07 / ERD TÀI KHOẢN, PHÂN QUYỀN VÀ MEDIA',['employees','users','sessions','password_reset_tokens','activity_logs','uploaded_media','notifications','notification_reads','roles','permissions','user_roles','role_permissions','customers','orders','rate_limits','settings','schema_migrations']);
+if(nodes.length!==24||edges.length!==24)throw new Error('ERD entity/FK count mismatch');
 console.log('Generated 7 updated PNG diagrams; login sequence 02 remains applicable.');

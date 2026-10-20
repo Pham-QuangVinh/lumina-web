@@ -1,11 +1,19 @@
 # Kết quả kiểm thử
 
+## Đối chiếu công nghệ, luồng hoạt động và ERD — 20/10/2026
+
+- Thêm [mô tả công nghệ, luồng hoạt động và dữ liệu](CONG-NGHE-LUONG-HOAT-DONG-ERD.md), [ERD Mermaid độc lập](ERD.mmd); đồng bộ SO-DO.mmd, báo cáo bảo vệ và liên kết README.
+- Áp dụng ba migration 001–003 vào PGlite trong RAM, tạo thêm schema_migrations đúng định nghĩa runner: xác nhận **24 bảng, 24 FK**. So khớp tên bảng, 126 thuộc tính được trình bày, các FK/UK, tính nullable và cardinality của ERD với catalog DB: đạt.
+- So khớp 24 node và 24 quan hệ của script PNG với ERD/schema; kiểm tra ERD trong SO-DO.mmd giống bản độc lập: đạt. Xuất lại 7 PNG, đọc được metadata cả 8 ảnh và xem trực tiếp ERD tổng thể; bảng uploaded_media và quan hệ owner đã có trong hình.
+- Kiểm tra liên kết tương đối/anchor và UTF-8 của README, báo cáo bảo vệ, mô tả mới và tài liệu kiểm chứng: đạt. `git diff --check` đạt.
+- Phạm vi lần này là tài liệu và script sơ đồ; không chạy lại bộ test ứng dụng hoặc audit dependency. Kiểm tra DB dùng PGlite độc lập, không import cấu hình ứng dụng, không đọc `.env`, không kết nối/ghi cloud, không gửi SMTP hoặc deploy.
+
 ## Kiểm thử và khắc phục OWASP — 20/10/2026
 
-- [Báo cáo tổng hợp mới](bao-ve/BAO-CAO-BAO-MAT-OWASP.md) phân loại 5 vấn đề, vị trí sửa, bằng chứng trước/sau và hạng mục còn mở/chưa kiểm chứng cloud.
+- [Báo cáo tổng hợp mới](BAO-CAO-BAO-MAT-OWASP.md) phân loại 5 vấn đề, vị trí sửa, bằng chứng trước/sau và hạng mục còn mở/chưa kiểm chứng cloud.
 - 13 kiểm tra mới: trước vá 10 không đạt + 3 đối chứng đạt; sau vá 13/13 đạt. Các kiểm tra cũ không được tính lại thành lỗ hổng mới.
 - Build/typecheck và backend suites sau bản vá cuối đạt **344 lượt**: 183 integration + 74 checkout + 58 security + 10 OWASP + 3 registration + 9 production + 7 DB role. UI shopping/storefront/navigation và 55 URL checks đạt.
-- npm ls hợp lệ; audit registry hiện tại 0 advisory, gồm cả dev. Log gốc, JSON và SHA-256 được lưu ở [hồ sơ bằng chứng](bao-ve/evidence/2026-10-20/README.md).
+- npm ls hợp lệ; audit registry hiện tại 0 advisory, gồm cả dev. Log gốc, JSON và SHA-256 được lưu ở [hồ sơ bằng chứng](evidence/2026-10-20/README.md).
 - Không đọc `.env` trong harness, không ghi database cloud, không gửi email thật, không deploy. Đợt này không thêm migration; không suy trạng thái cloud hiện tại từ kết quả local.
 
 ## Dọn cấu trúc và cập nhật tài liệu — 20/10/2026
@@ -14,7 +22,7 @@
 - Harness `tests/embedded.ts` đạt 183 integration + 74 checkout/public API + 58 security + 9 production + 7 DB role = 331 lượt ghi nhận. Build được chạy trước harness; không thay đổi mã nguồn ứng dụng hoặc migration trong lần dọn này.
 - `test:shopping`, `test:storefront`, `test:navigation`, `test:request-url` (55 checks) và `test:seed:fashion` đều đạt.
 - Kiểm tra liên kết Markdown tương đối và mục lục README hợp lệ; README có đủ 20 npm scripts hiện có.
-- Chuyển báo cáo này từ thư mục gốc vào `docs/`, cập nhật liên kết, thêm [bản đồ file](09-PROJECT-STRUCTURE.md) và đồng bộ hướng dẫn nâng cấp đến migration 003.
+- Chuyển báo cáo này từ thư mục gốc vào `docs/`, cập nhật liên kết, thêm [bản đồ file](../huong-dan-cau-hinh/09-PROJECT-STRUCTURE.md) và đồng bộ hướng dẫn nâng cấp đến migration 003.
 - Dọn 4 log dev cũ và 37 ảnh trong `.test-uploads/` sau kiểm thử (31 ảnh đã tồn tại và 6 ảnh phát sinh trong lần kiểm tra). Giữ cấu hình local, chứng chỉ và dependencies.
 - Lần chạy test ban đầu trong sandbox gặp lỗi hệ thống `uv_os_get_passwd` từ `tsx`; chạy lại ngoài sandbox thành công. Tests dùng PGlite tạm/API giả lập, không dùng database Supabase thật. Không chạy audit mới hoặc xác minh cloud/SMTP/Storage/Vercel trong lần này.
 
@@ -22,7 +30,7 @@ Các mục có ngày cũ bên dưới là lịch sử kiểm chứng, giữ nguy
 
 ## Rà soát bảo mật OWASP — 17/10/2026
 
-- Chi tiết: [Báo cáo bảo mật OWASP](bao-ve/BAO-CAO-BAO-MAT-OWASP.md), gồm vấn đề, vị trí sửa, phạm vi kiểm thử và việc cần làm khi triển khai.
+- Chi tiết: [Báo cáo bảo mật OWASP](BAO-CAO-BAO-MAT-OWASP.md), gồm vấn đề, vị trí sửa, phạm vi kiểm thử và việc cần làm khi triển khai.
 - `npm ci`, `npm ls --depth=0` và build/typecheck thành công với dependency đúng lockfile. `npm audit --json`: 0 advisory cho production và development tại lần chạy này.
 - Integration 183, checkout/public API 74, security 58, production 9, DB role 7: tổng 331 lượt ghi nhận ở các suite hiện tại. Suite security tích hợp vào `test:embedded`.
 - Migration mới `003_media_ownership.sql` chỉ thử trên database tạm; chưa áp dụng lên cloud, chưa deploy Vercel, chưa kiểm chứng SMTP/Storage live.
@@ -78,4 +86,4 @@ Adapter Vercel đã được gọi trực tiếp bằng Web Request/Response, ch
 
 Vite hiện cảnh báo chunk JS lớn hơn 500 KB. Build vẫn thành công; chưa tách thêm bundle để giữ cách tổ chức màn hình của source hiện tại.
 
-Sau khi cấu hình dịch vụ, cần thực hiện các bước live trong [hướng dẫn Vercel](huong-dan-cau-hinh/03-VERCEL-GITHUB.md) và ma trận security trong [hướng dẫn OWASP](04-OWASP.md). Không có credentials production nằm trong ZIP.
+Sau khi cấu hình dịch vụ, cần thực hiện các bước live trong [hướng dẫn Vercel](../huong-dan-cau-hinh/03-VERCEL-GITHUB.md) và ma trận security trong [hướng dẫn OWASP](../huong-dan-cau-hinh/04-OWASP.md). Không có credentials production nằm trong ZIP.

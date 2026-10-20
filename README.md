@@ -53,6 +53,8 @@ Phiên bản dưới đây theo `package.json`; `package-lock.json` khóa các p
 
 Luồng chính: **React → `/api/...` → kiểm tra request/session/quyền → Controller → Service → Model → PostgreSQL → JSON → React**.
 
+Xem [mô tả công cụ, nền tảng, luồng hoạt động và ERD](docs/bao-ve/CONG-NGHE-LUONG-HOAT-DONG-ERD.md) để theo dõi luồng đăng nhập, đặt COD, xử lý/hủy đơn, kho và ảnh. ERD theo migration 001–003 có **24 bảng và 24 khóa ngoại**, tính cả bảng theo dõi migration; có [ảnh tổng thể](docs/bao-ve/diagrams/08-erd-tong-the.png) và [Mermaid độc lập](docs/bao-ve/ERD.mmd).
+
 ## Cấu trúc dự án
 
 ```text
@@ -94,7 +96,7 @@ lumina-mvc-vercel/
 └── vercel.json
 ```
 
-Xem [bản đồ file và quy tắc dọn dẹp](docs/09-PROJECT-STRUCTURE.md). Dependencies nằm trong `node_modules/`; bản build nằm trong `frontend/dist/`. Các thư mục này, `.env`, chứng chỉ local, uploads và log không đưa vào Git.
+Xem [bản đồ file và quy tắc dọn dẹp](docs/huong-dan-cau-hinh/09-PROJECT-STRUCTURE.md). Dependencies nằm trong `node_modules/`; bản build nằm trong `frontend/dist/`. Các thư mục này, `.env`, chứng chỉ local, uploads và log không đưa vào Git.
 
 ## Yêu cầu môi trường
 
@@ -199,7 +201,7 @@ npm run db:role
 
 `db:role` tạo/cấp quyền runtime role và RLS; không tự đổi mật khẩu nếu role đã tồn tại. Sau setup, chuyển `DATABASE_URL` sang `lumina_app.PROJECT_REF` với mật khẩu runtime khi dùng Supabase pooler; giữ host/port/database từ connection được cung cấp. Lưu thông tin quản trị riêng, bỏ các giá trị `INIT_*` khỏi môi trường chạy thường xuyên khi đã lưu an toàn.
 
-Để bổ sung dữ liệu thời trang vào database thử đã khởi tạo, đọc [fashion demo](docs/06-FASHION-DEMO.md) rồi dùng `npm run db:seed:fashion`. Nếu cần nhập SQLite cũ, đọc [quy trình import](docs/huong-dan-cau-hinh/05-TROUBLESHOOTING.md) trước khi seed vào database đích.
+Để bổ sung dữ liệu thời trang vào database thử đã khởi tạo, đọc [fashion demo](docs/huong-dan-cau-hinh/06-FASHION-DEMO.md) rồi dùng `npm run db:seed:fashion`. Nếu cần nhập SQLite cũ, đọc [quy trình import](docs/huong-dan-cau-hinh/05-TROUBLESHOOTING.md) trước khi seed vào database đích.
 
 ## Chạy dự án
 
@@ -287,7 +289,7 @@ npm run test:seed:fashion
 
 `test:embedded` tạo PostgreSQL WASM qua PGlite, không lấy connection cloud từ `.env`. Nó đã bao gồm build/typecheck. Cổng mặc định DB `55432` và HTTP test `3199` cần trống; đổi cổng DB qua `TEST_PG_PORT` nếu cần. Fashion test dùng cổng `55434`, đổi qua `FASHION_TEST_PG_PORT`.
 
-Các suite UI dùng jsdom và API giả lập. Kết quả local không thay thế kiểm chứng trình duyệt, TLS, SMTP, Storage và Vercel thực tế. Xem [kết quả kiểm thử và giới hạn](docs/VALIDATION.md). CI chạy embedded, shopping, storefront, navigation, request URL và dependency audit; fashion test có lệnh riêng như trên.
+Các suite UI dùng jsdom và API giả lập. Kết quả local không thay thế kiểm chứng trình duyệt, TLS, SMTP, Storage và Vercel thực tế. Xem [kết quả kiểm thử và giới hạn](docs/bao-ve/VALIDATION.md). CI chạy embedded, shopping, storefront, navigation, request URL và dependency audit; fashion test có lệnh riêng như trên.
 
 ## Triển khai Vercel
 
@@ -324,10 +326,10 @@ Xem thêm [troubleshooting, import dữ liệu và backup](docs/huong-dan-cau-hi
 | Nhóm | Tài liệu |
 | --- | --- |
 | Cài đặt và vận hành | [VS Code](docs/huong-dan-cau-hinh/01-VS-CODE.md), [Supabase](docs/huong-dan-cau-hinh/02-SUPABASE.md), [Vercel](docs/huong-dan-cau-hinh/03-VERCEL-GITHUB.md), [xử lý lỗi](docs/huong-dan-cau-hinh/05-TROUBLESHOOTING.md) |
-| Chức năng và dữ liệu | [Fashion demo](docs/06-FASHION-DEMO.md), [checkout COD](docs/07-SHOPPING.md), [storefront](docs/08-STOREFRONT.md) |
-| Tổ chức mã nguồn | [Bản đồ file và quy tắc dọn dẹp](docs/09-PROJECT-STRUCTURE.md) |
-| Bảo mật và kiểm chứng | [OWASP](docs/04-OWASP.md), [kết quả kiểm thử](docs/VALIDATION.md), [báo cáo bảo mật tổng hợp 17/10–20/10](docs/bao-ve/BAO-CAO-BAO-MAT-OWASP.md) |
-| Báo cáo đồ án | [Tài liệu bảo vệ](docs/bao-ve/BAO-CAO-BAO-VE.md), [Mermaid](docs/bao-ve/SO-DO.mmd), [ERD tổng thể](docs/bao-ve/diagrams/08-erd-tong-the.png) |
+| Chức năng và dữ liệu | [Fashion demo](docs/huong-dan-cau-hinh/06-FASHION-DEMO.md), [checkout COD](docs/huong-dan-cau-hinh/07-SHOPPING.md), [storefront](docs/huong-dan-cau-hinh/08-STOREFRONT.md) |
+| Tổ chức mã nguồn | [Bản đồ file và quy tắc dọn dẹp](docs/huong-dan-cau-hinh/09-PROJECT-STRUCTURE.md) |
+| Bảo mật và kiểm chứng | [OWASP](docs/huong-dan-cau-hinh/04-OWASP.md), [kết quả kiểm thử](docs/bao-ve/VALIDATION.md), [báo cáo bảo mật tổng hợp 17/10–20/10](docs/bao-ve/BAO-CAO-BAO-MAT-OWASP.md) |
+| Báo cáo đồ án | [Công nghệ, luồng hoạt động và ERD](docs/bao-ve/CONG-NGHE-LUONG-HOAT-DONG-ERD.md), [tài liệu bảo vệ](docs/bao-ve/BAO-CAO-BAO-VE.md), [các luồng Mermaid](docs/bao-ve/SO-DO.mmd), [ERD Mermaid](docs/bao-ve/ERD.mmd), [ERD tổng thể](docs/bao-ve/diagrams/08-erd-tong-the.png) |
 
 Đặt thay đổi giao diện ở `frontend/src/`, nghiệp vụ ở `backend/src/services/`, SQL ở `backend/src/models/`. Khi đổi schema, thêm migration mới rồi cập nhật quyền runtime. Chạy build và các suite liên quan trước khi gửi thay đổi; cập nhật tài liệu khi đổi cách chạy hoặc cấu hình.
 
