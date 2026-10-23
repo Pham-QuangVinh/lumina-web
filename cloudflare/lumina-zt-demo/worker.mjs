@@ -47,7 +47,20 @@ export function createWorkerProxy(fetcher = globalThis.fetch) {
     if (origin && origin !== config.browser.origin) return fail(403, 'Origin không hợp lệ.');
     if (!['GET','HEAD'].includes(request.method) && request.headers.get('sec-fetch-site') === 'cross-site') return fail(403, 'Yêu cầu cross-site bị từ chối.');
 
-    const target = new URL(incoming.pathname + incoming.search, config.upstream);
+
+    // Serve the frontend entry point for workspace URLs.
+    // Keep /workspace/api/* unchanged for Zero Trust routing.
+    const upstreamPath =
+      incoming.pathname === '/workspace' ||
+      incoming.pathname === '/workspace/'
+        ? '/'
+        : incoming.pathname;
+
+    const target = new URL(
+      upstreamPath + incoming.search,
+      config.upstream
+    );
+
     const headers = new Headers();
     for (const name of FORWARDED_HEADERS) {
       const value = request.headers.get(name);
