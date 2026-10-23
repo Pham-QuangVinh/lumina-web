@@ -20,9 +20,16 @@ for (const route of ['/workspace','/workspace/','/workspace/api/zero-trust/verif
   const response = await proxy.fetch(request(route), env);
   assert.equal(response.status, 200);
   assert.equal(new URL(sent.url).origin, env.VERCEL_ORIGIN);
-  assert.equal(new URL(sent.url).pathname, route);
-  assert.equal(response.headers.get('Cache-Control'),'no-store'); checks++;
-}
+
+  const expectedPath =
+    route === '/workspace' || route === '/workspace/'
+      ? '/'
+      : route;
+
+  assert.equal(new URL(sent.url).pathname, expectedPath);
+
+    assert.equal(response.headers.get('Cache-Control'),'no-store'); checks++;
+  }
 await proxy.fetch(request('/workspace/api/search?q=shirt&from=2026-01-01', 'GET', {
   Origin:env.PUBLIC_ORIGIN, Cookie:'CF_Authorization=private-access-cookie; lumina_session='+'a'.repeat(64)+'; unrelated=secret',
   'X-Lumina-Proxy-Secret':'attacker', 'X-Lumina-Proxy-Origin':'https://evil.test', 'X-Forwarded-Host':'evil.test',
