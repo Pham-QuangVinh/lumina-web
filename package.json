@@ -36,7 +36,7 @@
     "test:embedded": "npm run build && node --import tsx tests/embedded.ts"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.117.3",
+    "@supabase/supabase-js": "^2.118.0",
     "@vercel/functions": "^3.9.11",
     "dotenv": "^18.0.7",
     "jose": "^6.2.13",
