@@ -1,19 +1,27 @@
 ﻿import 'dotenv/config';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { readZeroTrustConfig } from './zeroTrust.js';
+import { readWorkerProxyConfig } from './workerProxy.js';
 export const config = {
   port: Number(process.env.PORT || 3000),
   origin: process.env.APP_ORIGIN || 'http://localhost:3000',
   schema: process.env.DATABASE_SCHEMA || 'lumina',
   databaseUrl: process.env.DATABASE_URL || '',
   uploadsDir: path.resolve(process.env.UPLOADS_DIR || './uploads'),
-  production: process.env.NODE_ENV === 'production',
+  production: process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production',
+  zeroTrust: readZeroTrustConfig(),
+  workerProxy: readWorkerProxyConfig(),
   demo: process.env.DEMO_MODE === 'true',
   shippingFee: Number(process.env.SHIPPING_FEE ?? 30000),
   freeShippingThreshold: Number(process.env.FREE_SHIPPING_THRESHOLD ?? 500000),
   supportEmail: process.env.SHOP_SUPPORT_EMAIL || '',
   supportPhone: process.env.SHOP_SUPPORT_PHONE || '',
 };
+const appOrigin = new URL(config.origin);
+if (config.workerProxy?.origin === appOrigin.origin) throw new Error('APP_ORIGIN must be the upstream origin, different from WORKER_ORIGIN.');
+if (!['http:', 'https:'].includes(appOrigin.protocol) || appOrigin.username || appOrigin.password ||
+    appOrigin.pathname !== '/' || appOrigin.search || appOrigin.hash) throw new Error('APP_ORIGIN must be an HTTP(S) origin without credentials, path, query or fragment.');
 if (![config.shippingFee, config.freeShippingThreshold].every(v => Number.isSafeInteger(v) && v >= 0 && v <= 1000000000)) throw new Error('Invalid shipping configuration');
 if (!config.databaseUrl) throw new Error('DATABASE_URL is required. Copy .env.example to .env and configure PostgreSQL.');
 if (config.production && config.demo) throw new Error('Production requires DEMO_MODE=false. Use NODE_ENV=development for local demo.');

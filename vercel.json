@@ -11,11 +11,31 @@
   },
   "rewrites": [
     {
+      "source": "/workspace/api/:path*",
+      "destination": "/api/index?path=workspace/api/:path*"
+    },
+    {
       "source": "/api/:path*",
       "destination": "/api/index?path=:path*"
+    },
+    {
+      "source": "/workspace",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/workspace/:path*",
+      "destination": "/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/workspace/:path*",
+      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+    },
+    {
+      "source": "/api/:path*",
+      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+    },
     {
       "source": "/(.*)",
       "headers": [

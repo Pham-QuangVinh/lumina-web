@@ -158,6 +158,8 @@ cp .env.example .env
 | `SUPABASE_URL` | URL project chứa Storage |
 | `SUPABASE_STORAGE_KEY` | Server secret hoặc legacy `service_role` key; không dùng anon/publishable key |
 | `SUPABASE_BUCKET` | Private bucket, mặc định `lumina-private` |
+| `ZERO_TRUST_ENABLED` | Production bắt buộc `true`; development/test có thể tắt. Thiếu/sai cấu hình IAP khi bật gây lỗi khởi động |
+| `CF_ACCESS_TEAM_DOMAIN` / `CF_ACCESS_AUD` | HTTPS team domain Cloudflare Access và application AUD; nhân viên cần Access JWT có email khớp session LUMINA |
 | `DEMO_MODE` / `DEMO_PASSWORD` | Mặc định `false`; chỉ bật demo trên database thử riêng với mật khẩu tự đặt |
 | `INIT_ADMIN_EMAIL` / `INIT_ADMIN_PASSWORD` | Chỉ dùng lúc khởi tạo Admin; mật khẩu tối thiểu 12 ký tự |
 | `INIT_RUNTIME_PASSWORD` | Chỉ dùng khi tạo role `lumina_app`; mật khẩu riêng tối thiểu 16 ký tự |
@@ -266,7 +268,11 @@ Khởi động server không tự migrate hay seed. Build frontend không có ng
 | `npm run db:role` | Tạo/cập nhật quyền runtime role và RLS |
 | `npm run db:seed:fashion` | Thêm dữ liệu fashion demo có chủ đích |
 | `npm run db:import -- PATH_TO_SQLITE` | Import SQLite vào database đích trống theo quy trình riêng |
-| `npm run test:embedded` | Build và chạy integration, checkout, security, OWASP verification/registration, production, DB role trên DB tạm |
+| `npm run test:embedded` | Build và chạy integration, checkout, security, OWASP verification/registration, production, DB role và Zero Trust trên DB tạm |
+| `npm run test:zero-trust` | Kiểm thử JWT, policy, callback, cấu hình production và dispatch IAP trên DB tạm |
+| `npm run test:zero-trust:unit` | JWT/JWKS, routing, IAP/session/RBAC/CSRF, API client và UI với dữ liệu giả; không dùng database |
+| `npm run test:zero-trust:evidence` | Build, kiểm thử và lưu log/manifest/SHA-256 trong `docs/zero-trust/evidence/2026-10-23/` |
+| `npm run worker:setup` / `npm run worker:deploy` | Chuẩn bị secret local, rồi deploy reverse proxy vào Worker hiện có `lumina-zt-demo` sau khi đăng nhập Cloudflare |
 | `npm run test:checkout` / `npm run test:security` | Chạy riêng suite backend qua harness DB tạm |
 | `npm run test:owasp` / `npm run test:owasp-registration` | Kiểm tra recovery email/session/token, lỗi SMTP/URL và phản hồi đăng ký chống dò tài khoản |
 | `npm run test:shopping` / `npm run test:storefront` | Kiểm tra UI mua hàng / cửa hàng công khai với API giả lập |
@@ -292,6 +298,8 @@ npm run test:seed:fashion
 Các suite UI dùng jsdom và API giả lập. Kết quả local không thay thế kiểm chứng trình duyệt, TLS, SMTP, Storage và Vercel thực tế. Xem [kết quả kiểm thử và giới hạn](docs/bao-ve/VALIDATION.md). CI chạy embedded, shopping, storefront, navigation, request URL và dependency audit; fashion test có lệnh riêng như trên.
 
 ## Triển khai Vercel
+
+Production hiện yêu cầu IAP. Dự án dùng Worker `lumina-zt-demo` tại `workers.dev` làm reverse proxy tới Vercel, không cần domain riêng. Cấu hình Access, issuer/AUD và shared secret theo [hướng dẫn tích hợp](docs/zero-trust/CLOUDFLARE_VERCEL_SETUP.md) trước khi deploy.
 
 1. Kiểm tra build/test và cập nhật đủ migration/quyền database bằng máy quản trị.
 2. Import repository vào Vercel, chọn thư mục gốc `./`, Node.js `24.x`.
@@ -329,6 +337,7 @@ Xem thêm [troubleshooting, import dữ liệu và backup](docs/huong-dan-cau-hi
 | Chức năng và dữ liệu | [Fashion demo](docs/huong-dan-cau-hinh/06-FASHION-DEMO.md), [checkout COD](docs/huong-dan-cau-hinh/07-SHOPPING.md), [storefront](docs/huong-dan-cau-hinh/08-STOREFRONT.md) |
 | Tổ chức mã nguồn | [Bản đồ file và quy tắc dọn dẹp](docs/huong-dan-cau-hinh/09-PROJECT-STRUCTURE.md) |
 | Bảo mật và kiểm chứng | [OWASP](docs/huong-dan-cau-hinh/04-OWASP.md), [kết quả kiểm thử](docs/bao-ve/VALIDATION.md), [báo cáo bảo mật tổng hợp 17/10–20/10](docs/bao-ve/BAO-CAO-BAO-MAT-OWASP.md) |
+| Zero Trust | [Cấu hình Cloudflare/Vercel](docs/zero-trust/CLOUDFLARE_VERCEL_SETUP.md), [kiến trúc](docs/zero-trust/ARCHITECTURE.md), [ma trận truy cập](docs/zero-trust/ACCESS_MATRIX.md), [bằng chứng kiểm thử](docs/zero-trust/evidence/2026-10-23/README.md) |
 | Báo cáo đồ án | [Công nghệ, luồng hoạt động và ERD](docs/bao-ve/CONG-NGHE-LUONG-HOAT-DONG-ERD.md), [tài liệu bảo vệ](docs/bao-ve/BAO-CAO-BAO-VE.md), [các luồng Mermaid](docs/bao-ve/SO-DO.mmd), [ERD Mermaid](docs/bao-ve/ERD.mmd), [ERD tổng thể](docs/bao-ve/diagrams/08-erd-tong-the.png) |
 
 Đặt thay đổi giao diện ở `frontend/src/`, nghiệp vụ ở `backend/src/services/`, SQL ở `backend/src/models/`. Khi đổi schema, thêm migration mới rồi cập nhật quyền runtime. Chạy build và các suite liên quan trước khi gửi thay đổi; cập nhật tài liệu khi đổi cách chạy hoặc cấu hình.

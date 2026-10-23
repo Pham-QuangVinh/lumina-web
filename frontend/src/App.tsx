@@ -1,7 +1,8 @@
 'use client';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { LayoutDashboard, ShoppingCart, Package, Layers, Warehouse, ShoppingBag, Users, Truck, UserRound, UserCog, ShieldCheck, ChartNoAxesCombined, Bell, History, LogOut, Search, ChevronDown, ChevronsLeft, Menu, X, ArrowUpRight, ArrowRight, CheckCircle2, Command, LifeBuoy, ArrowLeft } from 'lucide-react';
-import { api, setCsrf, APIError } from './lib/client';
+import { api, setCsrf, setWorkspaceApi, APIError } from './lib/client';
+import { isWorkspacePath, mapWorkspaceMedia, workspacePath, workspaceEntry } from '../../shared/zeroTrust';
 import { entities, Entity } from '../../shared/entities';
 import Storefront from './components/lumina/storefront';
 import Dashboard from './components/lumina/dashboard';
@@ -22,7 +23,12 @@ export default function App() {
         id?: number;
     }>({ page: 'dashboard' }), [error, setError] = useState<any>(null), [collapsed, setCollapsed] = useState(false), [mobile, setMobile] = useState(false), [q, setQ] = useState(''), [results, setResults] = useState<any[]>([]), [notifications, setNotifications] = useState<any[]>([]), [notice, setNotice] = useState(''), [create, setCreate] = useState(false);
     const [pageState, setPageState] = useState<{ page: string; user: any; data?: any; error?: any; loading: boolean }>();
+    const [zeroTrustEnabled, setZeroTrustEnabled] = useState(false);
+    const [accessReady, setAccessReady] = useState(true);
+    const [accessError, setAccessError] = useState<APIError | null>(null);
+    const [workspaceHref, setWorkspaceHref] = useState(workspacePath);
     const requestId = useRef(0);
+    const bootstrapVersion = useRef(0);
     const cart = useCart(user);
     const [shopProduct, setShopProduct] = useState<number>();
     useEffect(() => { setShopProduct(undefined); }, [user?.id, user?.username]);
@@ -31,24 +37,65 @@ export default function App() {
     const data = matchesPage ? pageState.data : undefined;
     const pageError = matchesPage ? pageState.error : undefined;
     const loading = !matchesPage || pageState.loading;
-    const bootstrap = useCallback(async () => { try {
+    const bootstrap = useCallback(async () => {
+      const version = ++bootstrapVersion.current;
+      let internal = false;
+      try {
+        requestId.current++;
+        setWorkspaceApi(false);
+        setAccessReady(false);
+        setAccessError(null);
         const r = await api('bootstrap');
-        setUser(r.user);
+        if (version !== bootstrapVersion.current) return;
+        const enabled = r.zeroTrust?.enabled === true;
+        const staff = r.user && ['Admin', 'Employee'].includes(r.user.role);
+        const entry = workspaceEntry(r.zeroTrust?.workspaceOrigin, window.location.origin);
+        const workspace = isWorkspacePath(window.location.pathname) && (!entry.origin || entry.origin === window.location.origin);
+        setWorkspaceHref(entry.href);
+        setZeroTrustEnabled(enabled);
+        setUser(mapWorkspaceMedia(r.user, enabled && staff && workspace));
         setCsrf(r.user?.csrf || '');
         setDemo(r.demo);
         setError(null);
+        setReady(true);
+        internal = Boolean(enabled && staff);
+        if (enabled && staff) {
+            if (!workspace) {
+                setAccessError(new APIError(403, 'Xác thực qua Cloudflare để vào khu vực làm việc.', 'IAP_REQUIRED'));
+                return r.user;
+            }
+            setWorkspaceApi(true);
+            const verification = await api('zero-trust/verify');
+            if (version !== bootstrapVersion.current) return;
+            if (verification.authenticated !== true) throw new APIError(503, 'Chưa xác minh được quyền truy cập nội bộ.', 'IAP_UNAVAILABLE');
+        }
+        setAccessReady(true);
         return r.user;
     }
     catch (e: any) {
-        setError(e);
+        if (version !== bootstrapVersion.current) return;
+        if (internal && e.code?.startsWith('IAP_')) { setAccessError(e); setError(null); }
+        else if (e.status === 401) { setUser(null); setCsrf(''); setWorkspaceApi(false); setAccessReady(true); }
+        else setError(e);
     }
     finally {
-        setReady(true);
+        if (version === bootstrapVersion.current) setReady(true);
     } }, []);
-    useEffect(() => { bootstrap(); const sync = () => { setCurrent(route()); setMobile(false); setQ(''); }; sync(); window.addEventListener('hashchange', sync); return () => window.removeEventListener('hashchange', sync); }, [bootstrap]);
+    useEffect(() => { bootstrap(); const sync = () => { setCurrent(route()); setMobile(false); setQ(''); }; sync(); window.addEventListener('hashchange', sync); return () => { bootstrapVersion.current++; window.removeEventListener('hashchange', sync); }; }, [bootstrap]);
+    useEffect(() => {
+        const denied = (event: Event) => {
+            setAccessError((event as CustomEvent<APIError>).detail);
+            setAccessReady(false);
+            requestId.current++;
+            setPageState(undefined); setNotifications([]); setResults([]);
+            setShopProduct(undefined); setCreate(false);
+        };
+        window.addEventListener('lumina:access-error', denied);
+        return () => window.removeEventListener('lumina:access-error', denied);
+    }, []);
     const navigate = (page: string, id?: number) => { window.location.hash = page + (id ? '/' + id : ''); setCurrent({ page, id }); setMobile(false); setQ(''); };
     function notify(s: string) { setNotice(s); window.setTimeout(() => setNotice(''), 5000); }
-    const load = useCallback(async () => { if (!user || user.role === 'Guest')
+    const load = useCallback(async () => { if (!user || user.role === 'Guest' || !accessReady)
         return;
         const id = ++requestId.current;
         const page = current.page;
@@ -70,24 +117,28 @@ export default function App() {
         if (e.status === 401) {
             setUser(null);
             setCsrf('');
+            setWorkspaceApi(false);
         }
         else
             setPageState({ page, user, error: e, loading: false });
-    } }, [current.page, user]);
+    } }, [current.page, user, accessReady]);
     useEffect(() => {
         load();
         // Ignore pending responses after navigation, logout, unmount, and StrictMode cleanup.
         return () => { requestId.current++; };
     }, [load]);
-    useEffect(() => { if (!user || user.role === 'Guest' || q.trim().length < 2) {
+    useEffect(() => { if (!user || user.role === 'Guest' || !accessReady || q.trim().length < 2) {
         setResults([]);
         return;
     } let live = true; const t = setTimeout(() => api('search?q=' + encodeURIComponent(q)).then(r => { if (live)
-        setResults(r); }).catch(() => setResults([])), 250); return () => { live = false; clearTimeout(t); }; }, [q, user]);
+        setResults(r); }).catch(() => setResults([])), 250); return () => { live = false; clearTimeout(t); }; }, [q, user, accessReady]);
     async function logout() { try {
+        bootstrapVersion.current++;
         await api('auth/logout', 'POST', {});
         setUser(null);
         setCsrf('');
+        setWorkspaceApi(false);
+        setAccessReady(true); setAccessError(null);
         navigate('dashboard');
     }
     catch (e: any) {
@@ -98,6 +149,8 @@ export default function App() {
         return <div className="boot"><div className="brand">LUMINA<span>F A S H I O N</span></div><p>Đang tải LUMINA…</p></div>;
     if (error)
         return <main className="standalone-error"><h1>Không thể kết nối hệ thống</h1><ErrorBox error={error.message}/><button className="btn primary" onClick={() => { setError(null); bootstrap(); }}>Thử lại</button></main>;
+    if (user && user.role !== 'Guest' && zeroTrustEnabled && !accessReady)
+        return <main className="standalone-error" aria-live="polite"><ShieldCheck size={36}/><h1>{accessError ? 'Xác thực quyền truy cập nội bộ' : 'Đang xác minh quyền truy cập…'}</h1><p>{accessError?.message || 'Đang kiểm tra phiên Cloudflare Access của bạn.'}</p>{accessError && <><p>Đăng nhập Cloudflare bằng email trùng tài khoản LUMINA của bạn.</p><a className="btn primary" href={workspaceHref + window.location.hash}>Tiếp tục qua Cloudflare</a><button className="btn" onClick={bootstrap}>Kiểm tra lại</button>{accessError.code === 'IAP_IDENTITY_MISMATCH' && <a className="btn" href="/cdn-cgi/access/logout">Đổi tài khoản Cloudflare</a>}<button className="btn" onClick={logout}>Đăng xuất LUMINA</button></>}</main>;
     if (!user || user.role === 'Guest')
         return <Storefront user={user} demo={demo} current={current} navigate={navigate} cart={cart} onLogin={bootstrap} onLogout={logout} onProfileSaved={bootstrap} onSessionExpired={()=>{setUser(null);setCsrf('');}}/>;
     const unread = notifications.filter(r => r.read_status === 'Unread').length;
