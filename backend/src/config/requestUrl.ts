@@ -1,6 +1,12 @@
 const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
 const loopbackPeers = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
+export function isCanonicalHost(host: string | undefined, origin: string): boolean {
+    if (!host || /[\s\\/@?#]/.test(host)) return false;
+    try { return new URL(new URL(origin).protocol + '//' + host).host === new URL(origin).host; }
+    catch { return false; }
+}
+
 export function requestUrl(target: string, host: string | undefined, remoteAddress: string | undefined, config: { origin: string; production: boolean }): URL {
     const configured = new URL(config.origin);
     const url = new URL(target, configured);

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "lumina-zt-demo",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-23",
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "vars": {
+    "VERCEL_ORIGIN": "https://lumina-web-wine.vercel.app",
+    "PUBLIC_ORIGIN": "https://lumina-zt-demo.phamquangvinh26122005.workers.dev"
+  }
+}

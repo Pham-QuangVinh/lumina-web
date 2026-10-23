@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { config } from './config/runtime.js';
-import { requestUrl } from './config/requestUrl.js';
+import { requestUrl, isCanonicalHost } from './config/requestUrl.js';
 import { dispatch } from './app.js';
 import { pool, requestTransaction } from './models/database.js';
 import { migrate } from './models/migrate.js';
@@ -22,6 +22,10 @@ export function createAppServer() {
     res.setHeader('Content-Security-Policy', strictCsp);
     if(origin.protocol==='https:')res.setHeader('Strict-Transport-Security','max-age=31536000');
     try {
+      if(config.production && !isCanonicalHost(req.headers.host,config.origin)) {
+        res.writeHead(403,{'Content-Type':'application/json','Cache-Control':'no-store'});
+        res.end('{"error":"Tên miền chưa được cấu hình cho ứng dụng."}');return;
+      }
       const pathname=new URL(req.url || '/',config.origin).pathname;
       let decodedPath:string;
       try { decodedPath=decodeURIComponent(pathname); }
@@ -43,7 +47,7 @@ export function createAppServer() {
       if(pathname==='/healthz') {
         await pool.query('SELECT 1');res.writeHead(200,{'Content-Type':'application/json'});res.end('{"status":"ok"}');return;
       }
-      if(pathname.startsWith('/api/')) {
+      if(pathname.startsWith('/api/') || pathname.startsWith('/workspace/api/')) {
         const requestHeaders=new Headers();
         for(const [key,value] of Object.entries(req.headers)) {
           if(value!==undefined && !['x-lumina-client-ip','cf-connecting-ip'].includes(key))requestHeaders.set(key,Array.isArray(value)?value.join(','):value);

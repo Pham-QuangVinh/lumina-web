@@ -1,0 +1,259 @@
+{
+  "startedAt": "2026-10-23T12:11:41.484Z",
+  "timeZone": "Asia/Saigon",
+  "node": "v24.16.0",
+  "platform": "win32",
+  "scope": "Local code, mock JWKS and disposable PGlite. No live Cloudflare/Vercel verification.",
+  "checks": [
+    {
+      "name": "typecheck",
+      "command": [
+        "node",
+        "node_modules/typescript/bin/tsc",
+        "--noEmit"
+      ],
+      "startedAt": "2026-10-23T12:11:41.485Z",
+      "finishedAt": "2026-10-23T12:11:44.323Z",
+      "exitCode": 0,
+      "log": "typecheck.txt"
+    },
+    {
+      "name": "build",
+      "command": [
+        "node",
+        "node_modules/vite/bin/vite.js",
+        "build",
+        "--config",
+        "frontend/vite.config.ts"
+      ],
+      "startedAt": "2026-10-23T12:11:44.324Z",
+      "finishedAt": "2026-10-23T12:11:45.160Z",
+      "exitCode": 0,
+      "log": "build.txt"
+    },
+    {
+      "name": "zero-trust-access",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "tests/zero-trust-access.ts"
+      ],
+      "startedAt": "2026-10-23T12:11:45.160Z",
+      "finishedAt": "2026-10-23T12:11:45.377Z",
+      "exitCode": 0,
+      "log": "zero-trust-access.txt"
+    },
+    {
+      "name": "zero-trust-policy",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "tests/zero-trust-policy.ts"
+      ],
+      "startedAt": "2026-10-23T12:11:45.378Z",
+      "finishedAt": "2026-10-23T12:11:45.502Z",
+      "exitCode": 0,
+      "log": "zero-trust-policy.txt"
+    },
+    {
+      "name": "zero-trust-gate",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "tests/zero-trust-gate.ts"
+      ],
+      "startedAt": "2026-10-23T12:11:45.502Z",
+      "finishedAt": "2026-10-23T12:11:45.705Z",
+      "exitCode": 0,
+      "log": "zero-trust-gate.txt"
+    },
+    {
+      "name": "zero-trust-jwks",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "tests/zero-trust-jwks.ts"
+      ],
+      "startedAt": "2026-10-23T12:11:45.705Z",
+      "finishedAt": "2026-10-23T12:11:46.027Z",
+      "exitCode": 0,
+      "log": "zero-trust-jwks.txt"
+    },
+    {
+      "name": "zero-trust-routing",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "tests/zero-trust-routing.ts"
+      ],
+      "startedAt": "2026-10-23T12:11:46.027Z",
+      "finishedAt": "2026-10-23T12:11:46.164Z",
+      "exitCode": 0,
+      "log": "zero-trust-routing.txt"
+    },
+    {
+      "name": "zero-trust-security",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "tests/zero-trust-security.ts"
+      ],
+      "startedAt": "2026-10-23T12:11:46.164Z",
+      "finishedAt": "2026-10-23T12:11:46.407Z",
+      "exitCode": 0,
+      "log": "zero-trust-security.txt"
+    },
+    {
+      "name": "zero-trust-client",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "tests/zero-trust-client.ts"
+      ],
+      "startedAt": "2026-10-23T12:11:46.407Z",
+      "finishedAt": "2026-10-23T12:11:47.410Z",
+      "exitCode": 0,
+      "log": "zero-trust-client.txt"
+    },
+    {
+      "name": "zero-trust-worker",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "tests/zero-trust-worker.ts"
+      ],
+      "startedAt": "2026-10-23T12:11:47.410Z",
+      "finishedAt": "2026-10-23T12:11:47.609Z",
+      "exitCode": 0,
+      "log": "zero-trust-worker.txt"
+    },
+    {
+      "name": "zero-trust-ui",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "tests/zero-trust-ui.tsx"
+      ],
+      "startedAt": "2026-10-23T12:11:47.609Z",
+      "finishedAt": "2026-10-23T12:11:49.434Z",
+      "exitCode": 0,
+      "log": "zero-trust-ui.txt"
+    },
+    {
+      "name": "embedded",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "tests/embedded.ts"
+      ],
+      "startedAt": "2026-10-23T12:11:49.434Z",
+      "finishedAt": "2026-10-23T12:12:17.081Z",
+      "exitCode": 0,
+      "log": "embedded.txt"
+    },
+    {
+      "name": "shopping",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "tests/shopping.tsx"
+      ],
+      "startedAt": "2026-10-23T12:12:17.081Z",
+      "finishedAt": "2026-10-23T12:12:21.167Z",
+      "exitCode": 0,
+      "log": "shopping.txt"
+    },
+    {
+      "name": "storefront",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "tests/storefront.tsx"
+      ],
+      "startedAt": "2026-10-23T12:12:21.167Z",
+      "finishedAt": "2026-10-23T12:12:23.581Z",
+      "exitCode": 0,
+      "log": "storefront.txt"
+    },
+    {
+      "name": "navigation",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "tests/navigation.tsx"
+      ],
+      "startedAt": "2026-10-23T12:12:23.581Z",
+      "finishedAt": "2026-10-23T12:12:26.060Z",
+      "exitCode": 0,
+      "log": "navigation.txt"
+    },
+    {
+      "name": "request-url",
+      "command": [
+        "node",
+        "--import",
+        "tsx",
+        "tests/request-url.ts"
+      ],
+      "startedAt": "2026-10-23T12:12:26.060Z",
+      "finishedAt": "2026-10-23T12:12:26.175Z",
+      "exitCode": 0,
+      "log": "request-url.txt"
+    }
+  ],
+  "sha256": {
+    "package.json": "ec8a64feae2b75026f7b6827ecba8110580678025b47290726c33324c25a9f8c",
+    "package-lock.json": "ea71b2eb68a59db561882584d0751770fd9b02e21276fb6920158ec9da32630a",
+    "tsconfig.json": "def2c684cdc3f451419a30d0483f3564ac96fa22b8f6f90779bc4a18c392de21",
+    "vercel.json": "b1b3c0babba65cbe0eb7c0348df21d77bcc77083db455fca8d92661b0847fcc3",
+    "api/index.ts": "70e8dd198062b5955717a7ed86dfa5058060d95a2f9aad322eb1d8be4b6a668e",
+    "shared/zeroTrust.ts": "5b329b8d184c2fb24944ede81e5c4088eeec2b7604c77c2bd58fb0f2d6901a7b",
+    "backend/src/config/workerProxy.ts": "169bfec551e2635d87db54154a30a2bcc08d87fe932a4b55440e744206c7cc10",
+    "cloudflare/lumina-zt-demo/worker.mjs": "eac7ec8d8b05a51605881066187fabc20df5c0998b30e26fea1610f4538f500a",
+    "cloudflare/lumina-zt-demo/wrangler.jsonc": "38a78b2046e73a53957e7f190be7555d2e8a4d3cba3acbc0aecf37447531eff2",
+    "scripts/setup-worker-proxy.mjs": "c9df87ca4e1d7685e8bf82f1981b49969bb35d6139387acb2e5970a6a38861c9",
+    "backend/src/config/zeroTrust.ts": "7e80147c588301cd01cba0924af88aea171e26731893a626bf6e608c58621966",
+    "backend/src/config/zeroTrustPolicy.ts": "fa550b9e70cacec51af612ca228413a8d5b4aaca39e17af35e82bf1dcc24483b",
+    "backend/src/config/runtime.ts": "927e9e0f4b5f00bcdad987360aa2bd757cba6a8d056324ba781375a5115ab681",
+    "backend/src/config/apiPath.ts": "036558768797352a5af2dc8c00c997bcbae0e2747298c53a6e3dce79cc1a717c",
+    "backend/src/config/vercelRequest.ts": "6b316bdd4ecb75c3a5f298ba4cd31954bd43f4160e3215c6c71c388f04e9cfec",
+    "backend/src/config/requestUrl.ts": "f21beb5c411721d04f7adc05e903b3d4f34aeb90382b13eddb351b57fdd51d16",
+    "backend/src/middleware/zeroTrustAccess.ts": "9cf041195712aa74add9f207ccfc568f688f70d23097585d80ab2ea71c0a1e03",
+    "backend/src/middleware/zeroTrustGate.ts": "4d652b8d96fab67be9f36dcc46ae1d9489805af3201ca0efafadd342146e9d2d",
+    "backend/src/middleware/security.ts": "6447f582c82cc69c761a4374e272d5b58474d2c76fe80ebc6ebf1ecbc0393344",
+    "backend/src/middleware/sessionToken.ts": "ad18788276fcf90f447d73ef47819e7ac12fa85a699e46ce472bcb76fc63dc0e",
+    "backend/src/models/zeroTrustModel.ts": "81d9d821ce31d843a6700c359619735af75bf0cd4ed698f44c542cb3e34c7626",
+    "backend/src/controllers/apiController.ts": "4da0512dad8df59104466a8a1452b0e9ad57f7aefec734d5502de0290c4f56de",
+    "backend/src/app.ts": "c892ef929170f5edf81b14f35295be6704d55cd59eb36aab5ba91c6bfbbddd12",
+    "backend/src/server.ts": "fee2cae921efe81c8abbbd7b1b028dd55a9ecb62872c782b92b6b7d73749fe66",
+    "frontend/src/App.tsx": "e67e8d5c5eba3e0258905e295b7a718815b6e444c9e27941b65064c46aec4343",
+    "frontend/src/lib/client.ts": "f42cc9623889e9c66b50e7816dbbfcba54611c6204540b39dd69650911903e34",
+    "frontend/vite.config.ts": "e89e4bdd4e1c2f5d173f3a2078168db5301ec911e4422b55857a558f995e6a19",
+    "scripts/zero-trust-evidence.mjs": "6afe53f83969b788957b06ba60ab5c8322b0ac3813cbaa1fafbe6c2c0755e5ef",
+    "tests/zero-trust-access.ts": "b476382a5dbd487be99d8597083f017f8cda4231e9748e10628fb93d9ac75cb2",
+    "tests/zero-trust-client.ts": "2ff52186baba78bb67e63d365b9b8e20bffbcce362c0374d8064a8aac3227973",
+    "tests/zero-trust-dispatch.ts": "cea2ee0a4490dc46a559eab35c892c74afc86c6f86bb544dcead104f0438291c",
+    "tests/zero-trust-gate.ts": "a1daba59986f65f69f4f19721b619c863687f352af1820a528faa3cc986858d6",
+    "tests/zero-trust-jwks.ts": "b0f26b8aa7d00cb66ebe7e613004496af5b767d6da26bf088e35afc4cb3fe584",
+    "tests/zero-trust-policy.ts": "9a3abbb92f5387ddda9d6f2633387f78758265181387c410db92ed8dacb5be94",
+    "tests/zero-trust-routing.ts": "62faa25d5484321a2e5530513d2b81f8465a2c7e4cada4addf9e68f95f369ba8",
+    "tests/zero-trust-security.ts": "a0e2c52c9a6ad4c0e7056a08b12029897969242649b0909d49e9f159d20dd9f4",
+    "tests/zero-trust-ui.tsx": "2b5dd9b5ad4b78ba948a523edea77a9ca5246843309506e79d1876e3fdcaea1a",
+    "tests/zero-trust-worker.ts": "af1a9004a1e4afd262d536ca96d94150be2ac8c4d5272064fd89fab6539f979d"
+  },
+  "finishedAt": "2026-10-23T12:12:26.181Z",
+  "passed": true
+}

@@ -8,15 +8,17 @@ import { publicProducts, publicMedia, shopPolicy } from '../services/storeServic
 import { z } from 'zod';
 import sharp from 'sharp';
 import { entities, Entity } from '../../../shared/entities.js';
-import { AppError, currentUser, safeUser, csrf, authorize, hasPermission, one, all, run, db, stmt, audit, random, adminPermissions } from '../middleware/security.js';
+import { AppError, currentUser, safeUser, csrf, authorize, hasPermission, one, all, run, db, stmt, audit, random, adminPermissions, assertRequestAccess } from '../middleware/security.js';
 import { auth } from '../services/authService.js';
 import { listEntity, detailEntity, mutateEntity, variants } from '../services/catalogService.js';
 import { inventory, stock, orders, orderDetail, createOrder, updateOrder, editOrderItems, dashboard, reports } from '../services/businessService.js';
 import { parse } from '../services/validation.js';
+import type { ZeroTrustGateResult } from '../middleware/zeroTrustGate.js';
+import { config } from '../config/runtime.js';
 const securityHeaders = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Cache-Control': 'no-store', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' };
 function response(body: any, status = 200, cookie?: string) { const headers: any = { ...securityHeaders, 'Content-Type': 'application/json' }; if (cookie)
     headers['Set-Cookie'] = cookie; return new Response(JSON.stringify(body), { status, headers }); }
-export async function handle(req: Request) {
+export async function handle(req: Request, gate?: ZeroTrustGateResult) {
     try {
         const url = new URL(req.url);
         const path = apiPath(url.pathname);
@@ -42,6 +44,7 @@ export async function handle(req: Request) {
             throw new AppError(404,'Không tìm thấy trang cửa hàng.');
         }
         const user = await currentUser(req);
+        assertRequestAccess(req, user, gate);
         const method = req.method;
         const write = !['GET', 'HEAD'].includes(method);
         if (write && Number(req.headers.get('content-length') || 0) > 3 * 1024 * 1024)
@@ -55,7 +58,9 @@ export async function handle(req: Request) {
         if (write)
             csrf(req, user);
         if (resource === 'bootstrap' && method === 'GET')
-            return response({ user: safeUser(user), demo: env.DEMO_MODE === 'true' });
+            return response({ user: safeUser(user), demo: env.DEMO_MODE === 'true', zeroTrust: { enabled: config.zeroTrust.enabled, workspaceOrigin: config.workerProxy?.origin } });
+        if (resource === 'zero-trust' && arg === 'verify' && method === 'GET')
+            return response({ enabled: config.zeroTrust.enabled, authenticated: Boolean(gate?.enforced && gate.identity && user), role: user.role });
         if (resource === 'dashboard' && method === 'GET')
             return response(await dashboard(user));
         if (resource === 'shop-policy' && !arg && method === 'GET')
@@ -168,7 +173,7 @@ export async function handle(req: Request) {
                 return response({ ok: true });
             }
         }
-        if (resource === 'activity') {
+        if (resource === 'activity' && method === 'GET') {
             authorize(user, 'activity.view');
             return response(await systemModel.handleQuery11());
         }
@@ -198,7 +203,7 @@ export async function handle(req: Request) {
     }
     catch (e: any) {
         if (e instanceof AppError)
-            return response({ error: e.message }, e.status);
+            return response({ error: e.message, code: e.code }, e.status);
         if(e instanceof SyntaxError) return response({error:'JSON không hợp lệ.'},400);
         if(e?.code === '42P01' || e?.code === '3F000') return response({error:'Database chưa được khởi tạo. Chạy migration trước khi sử dụng.'},503);
         if(['22P02','22003','22007'].includes(e?.code)) return response({error:'Giá trị dữ liệu không hợp lệ.'},400);
