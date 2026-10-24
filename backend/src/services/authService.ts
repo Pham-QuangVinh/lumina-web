@@ -38,7 +38,7 @@ export async function auth(req: Request, action: string, data: any, user: any) {
         const id = Number(result.meta.last_row_id);
         await authModel.authQuery6(id);
         await audit(req, id, 'REGISTER', 'Pending account');
-        await authModel.authQuery7(d.username + ' đã đăng ký.');
+        await authModel.authQuery7(d.name + ' (@' + d.username + ', ' + d.email + ') đã đăng ký và đang chờ duyệt.');
         return { body };
     }
     if (action === 'forgot') {

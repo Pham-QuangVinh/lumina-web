@@ -24,7 +24,7 @@
 - **Sản phẩm và kho:** quản lý danh mục, sản phẩm, biến thể, ảnh, tồn kho và lịch sử nhập/xuất/điều chỉnh.
 - **Đơn hàng:** tạo đơn nội bộ, sửa chi tiết, cập nhật trạng thái, trừ/hoàn kho trong transaction.
 - **Quản trị:** khách hàng, nhà cung cấp, nhân viên, tài khoản, vai trò/quyền, thông báo, nhật ký hoạt động, dashboard, báo cáo và xuất CSV.
-- **Tài khoản:** đăng nhập bằng username/email, session cookie, duyệt đăng ký, hồ sơ, đổi mật khẩu và đặt lại mật khẩu qua SMTP khi được cấu hình.
+- **Tài khoản:** đăng nhập bằng username/email, session cookie, duyệt đăng ký, khóa hoặc xóa tài khoản, hồ sơ, đổi mật khẩu và đặt lại mật khẩu qua SMTP khi được cấu hình. Tài khoản đã xóa cho phép dùng lại email/username để đăng ký hồ sơ mới chờ duyệt; xem [cách hoạt động và triển khai migration 004](docs/ACCOUNT-DELETION.md).
 
 | Người sử dụng | Quyền mặc định |
 | --- | --- |
@@ -73,7 +73,7 @@ lumina-mvc-vercel/
 │       ├── app.ts               # Dispatch request
 │       └── server.ts            # HTTP server local, phục vụ API và bản build
 ├── database/
-│   ├── migrations/              # 001 initial, 002 checkout, 003 media ownership
+│   ├── migrations/              # 001 initial, 002 checkout, 003 media, 004 account deletion
 │   └── harden-supabase.sql      # SQL tham khảo gia cố schema Supabase
 ├── frontend/
 │   ├── public/                  # Tài nguyên tĩnh
