@@ -29,17 +29,19 @@ export async function detailEntity(entity: Entity, id: number, user: any) { cons
     row.products = await catalogModel.detailEntityQuery3(id); return row; }
 export async function mutateEntity(req: Request, entity: Entity, id: number | undefined, user: any, data: any, method: string) {
     authorize(user, entity === 'products' ? 'product.' + (method === 'DELETE' ? 'delete' : id ? 'edit' : 'create') : managePermission[entity]);
+    if (['PUT', 'DELETE'].includes(method) && !id)
+        throw new AppError(400, 'Vui lòng chỉ định bản ghi cần thay đổi.');
     if (id && !await catalogModel.mutateEntityQuery1(entity, id))
         throw new AppError(404, 'Không tìm thấy dữ liệu.');
     if (method === 'DELETE') {
-        if (entity === 'employees' || entity === 'users') {
-            if (entity === 'users' && id === user.id)
-                throw new AppError(400, 'Không thể vô hiệu hóa chính mình.');
-            await catalogModel.mutateEntityQuery2(entity, entity === 'users' ? 'Disabled' : 'Inactive', id);
-            if (entity === 'users')
-                await catalogModel.mutateEntityQuery3(id);
-            if (entity === 'users') await db().batch([authModel.authQuery12(id)]);
+        if (entity === 'users') {
+            if (id === user.id)
+                throw new AppError(400, 'Không thể xóa tài khoản của chính mình.');
+            await catalogModel.softDeleteUser(id!);
+            await db().batch([authModel.authQuery13(id), authModel.authQuery12(id)]);
         }
+        else if (entity === 'employees')
+            await catalogModel.mutateEntityQuery2(entity, 'Inactive', id);
         else
             await catalogModel.mutateEntityQuery4(entity, id);
         await audit(req, user.id, 'DELETE_' + entity.toUpperCase(), entity + ':' + id);

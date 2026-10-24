@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 const mode=process.argv[2];
 if(!mode) {
-  for(const test of ['integration','checkout','security','owasp','owasp-registration','production','role','zero-trust']) {
+  for(const test of ['integration','checkout','accounts','security','owasp','owasp-registration','production','role','zero-trust']) {
     const code=await new Promise<number>(resolve=>{const child=spawn(process.execPath,['--import','tsx','tests/embedded.ts',test],{stdio:'inherit',env:process.env});child.on('exit',code=>resolve(code || 0));child.on('error',()=>resolve(1));});
     if(code){process.exitCode=code;break;}
   }
@@ -23,6 +23,7 @@ if(!mode) {
   try {
     if(mode==='integration') await import('./integration');
     else if(mode==='checkout') await import('./checkout');
+    else if(mode==='accounts') await import('./accounts');
     else if(mode==='security') await import('./security');
     else if(mode==='owasp') await import('./owasp-verification');
     else if(mode==='owasp-registration') await import('./owasp-registration');

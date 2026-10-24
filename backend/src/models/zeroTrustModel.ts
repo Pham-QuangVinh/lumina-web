@@ -15,7 +15,7 @@ export async function zeroTrustSession(request: Request): Promise<GateSession | 
       JOIN ${schema}.users u ON u.id=s.user_id
       JOIN ${schema}.user_roles ur ON ur.user_id=u.id
       JOIN ${schema}.roles r ON r.id=ur.role_id
-      WHERE s.token_hash=$1 AND s.expires_at>$2 AND u.status='Active'`,
+      WHERE s.token_hash=$1 AND s.expires_at>$2 AND u.status='Active' AND u.deleted_at IS NULL`,
     values: [createHash('sha256').update(token).digest('hex'), Date.now()]
   });
   // Ambiguous roles must not select the Guest projection by chance.

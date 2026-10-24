@@ -22,6 +22,7 @@
     "test:shopping": "node --import tsx tests/shopping.tsx",
     "test:storefront": "node --import tsx tests/storefront.tsx",
     "test:checkout": "node --import tsx tests/embedded.ts checkout",
+    "test:accounts": "node --import tsx tests/embedded.ts accounts && node --import tsx tests/accounts-ui.tsx",
     "test:request-url": "node --import tsx tests/request-url.ts",
     "test:zero-trust:unit": "node --import tsx tests/zero-trust-access.ts && node --import tsx tests/zero-trust-policy.ts && node --import tsx tests/zero-trust-gate.ts && node --import tsx tests/zero-trust-jwks.ts && node --import tsx tests/zero-trust-routing.ts && node --import tsx tests/zero-trust-security.ts && node --import tsx tests/zero-trust-client.ts && node --import tsx tests/zero-trust-ui.tsx && node --import tsx tests/zero-trust-worker.ts",
     "test:zero-trust": "npm run test:zero-trust:unit && node --import tsx tests/embedded.ts zero-trust",

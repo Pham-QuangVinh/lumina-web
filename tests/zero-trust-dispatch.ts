@@ -69,7 +69,8 @@ async function blocked(req: Request, status = 403, noLookup = false) {
   queries.length = 0;
   await call(req, status);
   assert.deepEqual([transactionCalls, controllerCalls], before, 'Rejected request must not enter transaction/controller');
-  assert.ok(!queries.some(q => /^BEGIN|INSERT|UPDATE|DELETE/i.test(q)), 'Rejected request must not begin a transaction or write');
+  // Match SQL verbs, not column names such as deleted_at inside a SELECT.
+  assert.ok(!queries.some(q => /^\s*(?:BEGIN|INSERT|UPDATE|DELETE)\b/i.test(q)), 'Rejected request must not begin a transaction or write');
   if (noLookup) assert.equal(queries.length, 0, 'Missing/invalid JWT must fail before any DB query');
   assert.equal(req.bodyUsed, false, 'Rejected request must not consume its body');
 }
@@ -209,6 +210,12 @@ try {
   assert.equal(raced.status, 403); passed++;
   await run('UPDATE user_roles SET role_id=3 WHERE user_id=?', guest.id);
   assert.equal((await zeroTrustSession(request('products', guest))).role, 'Guest');
+
+  // Deleting through the protected admin API revokes both gate and controller access.
+  await call(request('users/' + guest.id, admin, adminJWT, 'DELETE'));
+  await blocked(request('products', guest), 401);
+  await call(request('profile', guest), 401);
+  assert.equal(await zeroTrustSession(request('products', guest)), null);
 
   // Verify actual runtime startup, with an isolated env and no network connection.
   for (const enabled of [undefined, 'false', 'TRUE', 'true']) {

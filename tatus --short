@@ -1,0 +1,9 @@
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/models/authModel.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/models/catalogModel.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/models/securityModel.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/models/zeroTrustModel.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/services/authService.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/src/services/catalogService.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/embedded.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/zero-trust-dispatch.ts', LF will be replaced by CRLF the next time Git touches it
