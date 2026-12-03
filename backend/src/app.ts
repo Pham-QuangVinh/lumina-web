@@ -2,7 +2,7 @@
 import { requestTransaction } from './models/database.js';
 import { config } from './config/runtime.js';
 import { randomUUID } from 'node:crypto';
-import { diagnosticRequestId, diagnosticResource, withRequestDiagnostics } from './config/requestDiagnostics.js';
+import { diagnosticRequestId, diagnosticResource, measureRequestPhase, reportRequestTimings, withRequestDiagnostics } from './config/requestDiagnostics.js';
 import { apiPath } from './config/apiPath.js';
 import { checkZeroTrustGate, executeAfterZeroTrustGate } from './middleware/zeroTrustGate.js';
 import { zeroTrustSession } from './models/zeroTrustModel.js';
@@ -34,6 +34,7 @@ export function createDispatcher(dependencies: {
     headers.set('x-lumina-client-ip', trustedIp);
     const finish = (response: Response) => {
       finalizeObservation(response.status);
+      reportRequestTimings(response.status);
       for (const [key,value] of Object.entries({
         'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff',
         'X-Frame-Options':'DENY', 'Referrer-Policy':'no-referrer',
@@ -64,13 +65,13 @@ export function createDispatcher(dependencies: {
 
     try {
       // Resolve CONDITIONAL using a read-only session lookup, before BEGIN/throttle/body.
-      const gate = await checkZeroTrustGate(
+      const gate = await measureRequestPhase('ZERO_TRUST', () => checkZeroTrustGate(
         request.method,
         url.pathname,
         headers.get('cf-access-jwt-assertion') ?? undefined,
         config.zeroTrust,
         { resolveSession: () => zeroTrustSession(request), keyResolver: dependencies.keyResolver, workspace }
-      );
+      ));
 
       if (!gate.allowed && gate.security) {
         observeActor(gate.security.actor);

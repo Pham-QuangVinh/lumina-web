@@ -64,6 +64,11 @@ export async function audit(req: Request, user: number | null, action: string, r
 export async function currentUser(req: Request) { const token = sessionToken(req); if (!token)
     return null; const row = await securityModel.currentUserQuery1(await digest(token), Date.now()); if (!row)
     return null; row.permissions = (await securityModel.currentUserQuery2(row.id)).map((p: any) => p.name); return row; }
+export async function monitoringCurrentUser(req: Request) {
+    const token = sessionToken(req); if (!token) return null;
+    const rows = await securityModel.monitoringCurrentUserQuery(await digest(token), Date.now());
+    return rows.length === 1 ? rows[0] : null;
+}
 export const adminPermissions = ['employee.view','employee.manage','user.manage','role.manage','report.view','activity.view','supplier.view','supplier.manage','category.manage','customer.manage','notification.manage'];
 export function authorize(user: any, permission: string) { if (!user)
     throw securityError(new AppError(401, 'Vui lòng đăng nhập.'), 'AUTHENTICATION_REQUIRED', 'SESSION_UNAVAILABLE', { stage: 'RBAC' }); if (!['Admin','Employee','Guest'].includes(user.role) || (user.role !== 'Admin' && (adminPermissions.includes(permission) || (user.role === 'Guest' && !['product.view','notification.view'].includes(permission)) || !user.permissions.includes(permission))))
