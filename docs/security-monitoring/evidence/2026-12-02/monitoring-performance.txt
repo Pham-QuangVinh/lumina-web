@@ -1,0 +1,131 @@
+Applied migration 001_initial.sql
+Applied migration 002_customer_checkout.sql
+Applied migration 003_media_ownership.sql
+Applied migration 004_user_soft_delete.sql
+Applied migration 005_security_monitoring.sql
+Created initial admin; no demo records inserted.
+{"suite":"Security Monitoring request latency","scope":"TEST ONLY PGlite, dispatcher response time; flush awaited AFTER measurement; paired alternating on/off; no hosted services","warmupPairs":5,"pairs":30,"p95Ms":{"inventoryOff":14.985099999999875,"inventoryOn":17.920999999999367,"auditOff":20.371799999999894,"auditOn":23.452499999999418,"observationCpu":0.03999999999996362},"latencyTargets":{"observationCpu":true,"inventory":true,"enhancedAudit":true}}
+API rejected {
+  requestId: 'cf40e14d-8af7-4882-b23a-47fbd1ca9f74',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: 'dbfed059-706b-4cdc-bf12-15e8e216bfe0',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: 'd2d4bd1b-4a55-4d7a-9601-21efeb8863f9',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: 'ea535532-dfcb-4d91-9fdc-af1078ca2f7c',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: '3fb969f3-ca41-40d0-9f5e-ac4919e90b55',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+Monitoring diagnostic { code: 'BUFFER_FULL', dropped: 1 }
+API rejected {
+  requestId: '85294a8c-fa65-4b7b-8fa2-b0aaaebf3d18',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: '91743173-dc83-4018-a45f-8a61c012e070',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: '286a7492-dcc6-4d14-b55a-d314d1e58ba5',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: '8350476d-47ee-4d48-aba3-579e381a4b5b',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: 'cf5cd655-a4e7-4b69-b2e3-7fc1f4e67336',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: '1628e98d-04a1-4ca7-8079-0b4b574b61b8',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: '0044949d-53af-4182-b4e6-a7d0bbf28d8e',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: '408cab2c-6f10-4db7-88c3-b1b44baf49ae',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: 'c5e2766f-6a6f-4fd6-847e-5f54680d5190',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: 'be158d93-5fa4-4260-a972-b1ed1ac19723',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: '9c944d70-584a-4520-9228-e410b346bf4b',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: '2bef33dd-c31e-4c22-8b25-eddb0fcaa1ce',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: '6b8075b9-7dac-4d13-800c-998ff4c5bd22',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: '2b9ae000-ce30-402c-83b4-6a8adc89d107',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: '66d84a6f-90ef-4446-b267-95914a015ba7',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+{"suite":"Security Monitoring bounded burst","requests":40,"concurrency":40,"expectedDenials":20,"accepted":5,"dropped":15,"persisted":4,"responseP95Ms":366.7536,"scope":"TEST ONLY loopback PGlite; serialized WASM transactions; best effort may additionally lose accepted envelopes on acquire timeout"}
+{"suite":"Security Monitoring local performance","scope":"TEST ONLY, synthetic 100000 events/1000 alerts; no cloud","totalEvents":100000,"warmupIterations":3,"coldMs":394,"samples":10,"p50Ms":293,"p95Ms":329,"targetMs":500,"targetMet":true,"queryPlan":[{"Plan":{"Node Type":"Limit","Parallel Aware":false,"Async Capable":false,"Startup Cost":89.87,"Total Cost":94.15,"Plan Rows":25,"Plan Width":40,"Disabled":false,"Plans":[{"Node Type":"Incremental Sort","Parent Relationship":"Outer","Parallel Aware":false,"Async Capable":false,"Startup Cost":89.87,"Total Cost":17210,"Plan Rows":100001,"Plan Width":40,"Disabled":false,"Sort Key":["security_events.occurred_at DESC","(('s.'::text || (security_events.id)::text)) DESC"],"Presorted Key":["security_events.occurred_at"],"Plans":[{"Node Type":"Merge Append","Parent Relationship":"Outer","Parallel Aware":false,"Async Capable":false,"Startup Cost":10.14,"Total Cost":13134.03,"Plan Rows":100001,"Plan Width":40,"Disabled":false,"Sort Key":["security_events.occurred_at DESC"],"Subplans Removed":0,"Plans":[{"Node Type":"Index Scan","Parent Relationship":"Member","Parallel Aware":false,"Async Capable":false,"Scan Direction":"Forward","Index Name":"security_events_time","Relation Name":"security_events","Alias":"security_events","Startup Cost":0.42,"Total Cost":12124.29,"Plan Rows":100000,"Plan Width":40,"Disabled":false,"Index Cond":"((occurred_at >= '2026-11-25 22:52:44.124+07'::timestamp with time zone) AND (occurred_at < '2026-12-02 22:52:44.124+07'::timestamp with time zone))","Filter":"((event_type)::text <> ALL ('{MONITORING_DATA_READ,MONITORING_EXPORTED,ALERT_RECONCILIATION_REQUESTED}'::text[]))"},{"Node Type":"Sort","Parent Relationship":"Member","Parallel Aware":false,"Async Capable":false,"Startup Cost":9.71,"Total Cost":9.71,"Plan Rows":1,"Plan Width":40,"Disabled":false,"Sort Key":["\"*SELECT* 2\".created_at DESC"],"Plans":[{"Node Type":"Subquery Scan","Parent Relationship":"Outer","Parallel Aware":false,"Async Capable":false,"Alias":"*SELECT* 2","Startup Cost":4.2,"Total Cost":9.7,"Plan Rows":1,"Plan Width":40,"Disabled":false,"Plans":[{"Node Type":"Bitmap Heap Scan","Parent Relationship":"Subquery","Parallel Aware":false,"Async Capable":false,"Relation Name":"activity_logs","Alias":"l","Startup Cost":4.2,"Total Cost":9.69,"Plan Rows":1,"Plan Width":522,"Disabled":false,"Recheck Cond":"((created_at >= '2026-11-25 22:52:44.124+07'::timestamp with time zone) AND (created_at < '2026-12-02 22:52:44.124+07'::timestamp with time zone))","Filter":"((action <> 'SYSTEM_SEED'::text) AND (COALESCE((security_context ->> 'eventType'::text), CASE action WHEN 'LOGIN'::text THEN 'LOGIN_SUCCESS'::text WHEN 'LOGIN_FAILED'::text THEN 'LOGIN_FAILED'::text WHEN 'LOGOUT'::text THEN 'LOGOUT'::text WHEN 'RESET_PASSWORD'::text THEN 'PASSWORD_RESET'::text WHEN 'CHANGE_PASSWORD'::text THEN 'PASSWORD_CHANGED'::text WHEN 'REGISTER'::text THEN 'USER_CREATED'::text WHEN 'CREATE_USERS'::text THEN 'USER_CREATED'::text WHEN 'DELETE_USERS'::text THEN 'USER_DELETED'::text WHEN 'CHANGE_ROLE'::text THEN 'LEGACY_ROLE_ASSIGNMENT'::text WHEN 'CHANGE_RECOVERY_EMAIL'::text THEN 'RECOVERY_EMAIL_CHANGED'::text ELSE NULL::text END) <> ALL ('{MONITORING_DATA_READ,MONITORING_EXPORTED,ALERT_RECONCILIATION_REQUESTED}'::text[])) AND (COALESCE((security_context ->> 'eventType'::text), CASE action WHEN 'LOGIN'::text THEN 'LOGIN_SUCCESS'::text WHEN 'LOGIN_FAILED'::text THEN 'LOGIN_FAILED'::text WHEN 'LOGOUT'::text THEN 'LOGOUT'::text WHEN 'RESET_PASSWORD'::text THEN 'PASSWORD_RESET'::text WHEN 'CHANGE_PASSWORD'::text THEN 'PASSWORD_CHANGED'::text WHEN 'REGISTER'::text THEN 'USER_CREATED'::text WHEN 'CREATE_USERS'::text THEN 'USER_CREATED'::text WHEN 'DELETE_USERS'::text THEN 'USER_DELETED'::text WHEN 'CHANGE_ROLE'::text THEN 'LEGACY_ROLE_ASSIGNMENT'::text WHEN 'CHANGE_RECOVERY_EMAIL'::text THEN 'RECOVERY_EMAIL_CHANGED'::text ELSE NULL::text END) = ANY ('{LOGIN_SUCCESS,LOGIN_FAILED,LOGOUT,PASSWORD_RESET,PASSWORD_CHANGED,USER_CREATED,USER_DISABLED,USER_LOCKED,USER_ENABLED,USER_DELETED,ROLE_CHANGED,LEGACY_ROLE_ASSIGNMENT,PERMISSION_CHANGED,RECOVERY_EMAIL_CHANGED}'::text[])))","Plans":[{"Node Type":"Bitmap Index Scan","Parent Relationship":"Outer","Parallel Aware":false,"Async Capable":false,"Index Name":"activity_time","Startup Cost":0,"Total Cost":4.17,"Plan Rows":2,"Plan Width":0,"Disabled":false,"Index Cond":"((created_at >= '2026-11-25 22:52:44.124+07'::timestamp with time zone) AND (created_at < '2026-12-02 22:52:44.124+07'::timestamp with time zone))"}]}]}]}]}]}]}}]}
+{"suite":"Security Monitoring synthetic storage","relations":[{"relname":"activity_logs","bytes":139264},{"relname":"security_alerts","bytes":548864},{"relname":"security_events","bytes":52027392}]}

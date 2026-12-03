@@ -17,7 +17,6 @@
       "node"
     ]
   },
-
   "include": [
     "frontend/src",
     "frontend/vite.config.ts",
@@ -33,6 +32,13 @@
     "tests/zero-trust-security.ts",
     "tests/zero-trust-client.ts",
     "tests/zero-trust-ui.tsx",
-    "tests/zero-trust-worker.ts"
+    "tests/zero-trust-worker.ts",
+    "tests/security-monitoring.ts",
+    "tests/security-monitoring-unit.ts",
+    "tests/security-monitoring-ui.tsx",
+    "tests/security-monitoring-performance.ts",
+    "tests/security-monitoring-verification.ts",
+    "tests/security-monitoring-browser.ts",
+    "tests/security-monitoring-migration.ts"
   ]
 }

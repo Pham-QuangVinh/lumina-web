@@ -1,5 +1,8 @@
 ﻿import * as systemModel from '../models/systemModel.js';
 import { env } from '../config/runtime.js';
+import { readMonitoringConfig } from '../config/securityMonitoring.js';
+import { handleSecurityMonitoring } from './securityMonitoringController.js';
+import { observeActor, recordSecurityFact } from '../middleware/securityObservation.js';
 import { apiPath } from '../config/apiPath.js';
 import { updateProfile } from '../services/profileService.js';
 import { assertMediaAccess, recordUpload } from '../services/mediaService.js';
@@ -44,6 +47,7 @@ export async function handle(req: Request, gate?: ZeroTrustGateResult) {
             throw new AppError(404,'Không tìm thấy trang cửa hàng.');
         }
         const user = await currentUser(req);
+        observeActor(user, gate?.identity && gate.session?.id === user?.id ? 'IAP_SESSION' : 'SESSION');
         assertRequestAccess(req, user, gate);
         const method = req.method;
         const write = !['GET', 'HEAD'].includes(method);
@@ -53,12 +57,15 @@ export async function handle(req: Request, gate?: ZeroTrustGateResult) {
             const result = await auth(req, arg, await req.json(), user);
             return response(result.body, 200, result.cookie);
         }
-        if (!user && resource !== 'bootstrap')
+        if (!user && resource !== 'bootstrap') {
+            recordSecurityFact('AUTHENTICATION_REQUIRED','SESSION_UNAVAILABLE',{stage:'AUTH'});
             throw new AppError(401, 'Vui lòng đăng nhập.');
+        }
         if (write)
             csrf(req, user);
         if (resource === 'bootstrap' && method === 'GET')
-            return response({ user: safeUser(user), demo: env.DEMO_MODE === 'true', zeroTrust: { enabled: config.zeroTrust.enabled, workspaceOrigin: config.workerProxy?.origin } });
+            return response({ user: safeUser(user), demo: env.DEMO_MODE === 'true', zeroTrust: { enabled: config.zeroTrust.enabled, workspaceOrigin: config.workerProxy?.origin }, securityMonitoring: { enabled: readMonitoringConfig().enabled } });
+        if (resource === 'security-monitoring') return response(await handleSecurityMonitoring(req,user,path));
         if (resource === 'zero-trust' && arg === 'verify' && method === 'GET')
             return response({ enabled: config.zeroTrust.enabled, authenticated: Boolean(gate?.enforced && gate.identity && user), role: user.role });
         if (resource === 'dashboard' && method === 'GET')
@@ -168,8 +175,11 @@ export async function handle(req: Request, gate?: ZeroTrustGateResult) {
             const allowed = permissionRows.filter((p:any)=>!adminPermissions.includes(p.name) && (d.role_id !== 3 || ['product.view','notification.view'].includes(p.name))).map((p:any)=>p.id);
                 if (d.permission_ids.some((id: number) => !allowed.includes(id)))
                     throw new AppError(422, 'Quyền không tồn tại.');
+                const before = readMonitoringConfig().capture ? await all('SELECT p.name FROM role_permissions rp JOIN permissions p ON p.id=rp.permission_id WHERE rp.role_id=?',d.role_id) : null;
                 await db().batch([systemModel.handleQuery9(d.role_id), ...Array.from(new Set<number>(d.permission_ids)).map(id => systemModel.handleQuery10(d.role_id, id))]);
-                await audit(req, user.id, 'CHANGE_PERMISSION', 'role:' + d.role_id);
+                const afterNames = permissionRows.filter((p:any)=>d.permission_ids.includes(p.id)).map((p:any)=>p.name);
+                const beforeNames = before?.map((p:any)=>p.name) || [];
+                await audit(req, user.id, 'CHANGE_PERMISSION', 'role:' + d.role_id, before ? {targetRoleId:d.role_id,addedPermissions:afterNames.filter(name=>!beforeNames.includes(name)),removedPermissions:beforeNames.filter(name=>!afterNames.includes(name))} : {});
                 return response({ ok: true });
             }
         }
@@ -202,8 +212,10 @@ export async function handle(req: Request, gate?: ZeroTrustGateResult) {
         throw new AppError(404, 'Page Not Found');
     }
     catch (e: any) {
-        if (e instanceof AppError)
+        if (e instanceof AppError) {
+            if (e.securityObservation) recordSecurityFact(e.securityObservation.eventType,e.securityObservation.reasonCode,e.securityObservation.metadata);
             return response({ error: e.message, code: e.code }, e.status);
+        }
         if(e instanceof SyntaxError) return response({error:'JSON không hợp lệ.'},400);
         if(e?.code === '42P01' || e?.code === '3F000') return response({error:'Database chưa được khởi tạo. Chạy migration trước khi sử dụng.'},503);
         if(['22P02','22003','22007'].includes(e?.code)) return response({error:'Giá trị dữ liệu không hợp lệ.'},400);

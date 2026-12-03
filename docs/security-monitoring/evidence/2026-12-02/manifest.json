@@ -1,0 +1,218 @@
+{
+  "scope": "TEST ONLY: fresh PGlite or fake clients, loopback HTTP/CDP only; no live database",
+  "date": "2026-12-02",
+  "timeZone": "Asia/Saigon",
+  "node": "v24.16.0",
+  "checks": [
+    {
+      "id": "build",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 7467,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "vite-build",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 1730,
+      "sha256": "667d18430f21690d168e0337a45138b33b0bce4978b47b082a644ab437905af0"
+    },
+    {
+      "id": "monitoring-unit",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 1191,
+      "sha256": "60577fb47f44e7fa8e679bdb2f1e5c650a683e69490eb023a31c04cc563f9014"
+    },
+    {
+      "id": "monitoring-ui",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 8365,
+      "sha256": "e2312937504fbd1063426c2ee14467cfb9335a112219f85e91031fcb67860058"
+    },
+    {
+      "id": "monitoring-integration",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 13702,
+      "sha256": "423467c56727c337eb65c9643460d6aade107543ea0ac624431ff1857f2f0f52"
+    },
+    {
+      "id": "monitoring-verification",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 19064,
+      "sha256": "ae2c0622c0dc3ab7f4d5016fcb0e7fa6861a5c41cc4cad38c7da9f6b54100074"
+    },
+    {
+      "id": "zero-trust-access",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 623,
+      "sha256": "4abf2981a1fd3461186244576e571284aeffcfa47de8a6837aea909b0d3423dc"
+    },
+    {
+      "id": "zero-trust-policy",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 757,
+      "sha256": "83b68532d0467da5c073f41cd998b097f473959d69fb9bf1340b7b3407ff2132"
+    },
+    {
+      "id": "zero-trust-gate",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 732,
+      "sha256": "c49727fb785a3e9780020c9b01e5e83899d09feb88ab00f77ae9eafa42af0dfd"
+    },
+    {
+      "id": "zero-trust-jwks",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 662,
+      "sha256": "25c9a391cb1e7120c4c2c40fea691a0851e52db346c207fd745f49d807097857"
+    },
+    {
+      "id": "zero-trust-routing",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 360,
+      "sha256": "34131ed86705fe324067e8cd61498550d7c7cda19358a6585a43c0fc6d8c1f31"
+    },
+    {
+      "id": "zero-trust-security",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 693,
+      "sha256": "a0bd5dcd49415ed7eb03a621da03c9cbd129da8744fb393c6f6f7673f7cb8d72"
+    },
+    {
+      "id": "zero-trust-client",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 4291,
+      "sha256": "722f6c7cbd3a95586bbe773be81aa97cc4522b461508edb8c13fce61e2252a9a"
+    },
+    {
+      "id": "zero-trust-ui",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 6803,
+      "sha256": "2ca2d426c28841fbda70e6cc467c8966cd1e46716733a578780a8a7c2e2c07fd"
+    },
+    {
+      "id": "zero-trust-worker",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 311,
+      "sha256": "d23d6c3da7322d40389df4695f3d3546cb31c7ea6fd153808cc4107abad5d2f9"
+    },
+    {
+      "id": "regression-db",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 80258,
+      "sha256": "3d773d8b57d6329421b664c553bc5e73e2454a78cd95f7977287aa59db5b57ac"
+    },
+    {
+      "id": "navigation",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 11114,
+      "sha256": "43ac8ef340b119a1d5875f8bece0859f59016259439937a2a66a27b550a8fb83"
+    },
+    {
+      "id": "shopping",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 13363,
+      "sha256": "009e7bec3c684d17659f1553d677b91c3040a32734d9473a59b5fadb306e05c7"
+    },
+    {
+      "id": "storefront",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 8414,
+      "sha256": "12f399c4e384163fb2b1cab241a767e887a5d152aa87e13f92b159480bb1bc1b"
+    },
+    {
+      "id": "accounts-ui",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 4892,
+      "sha256": "6fdeadc622b72766a47978854f116037800297d1b86fbf38ff04813183cc898e"
+    },
+    {
+      "id": "request-url",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 279,
+      "sha256": "656bca85baf6434653b4fd51478b9e29d9546e8a9f9d5b1b1ae658a94722c5e8"
+    },
+    {
+      "id": "monitoring-browser",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 8692,
+      "sha256": "7ca166c1dac3ff81c6bcbe9f54072e20dbadcce5df9d60416bf67b1a493c528c"
+    },
+    {
+      "id": "monitoring-performance",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 19494,
+      "sha256": "8aa02b47d11c2be16f6b342ea70e81cda1dd3c6f43421315cfaabfc53b546161"
+    },
+    {
+      "id": "monitoring-migration",
+      "exitCode": 0,
+      "signal": null,
+      "status": "PASS",
+      "durationMs": 2724,
+      "sha256": "83964de824648a0c14c2da34977304e100021176c339ec8b4c0cf424a2c6e370"
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "browser-desktop-overview.png",
+      "sha256": "00f77eca01d618c8ffc048dce7044ae14a2e827fac803c79f4c1298f1354f252"
+    },
+    {
+      "file": "browser-mobile-alert.png",
+      "sha256": "7049894e6ff11d682318e85065330423c32b77aa8518e5f9f77e889ebdd96e96"
+    },
+    {
+      "file": "browser-mobile-error.png",
+      "sha256": "f3583da985da7c580fa3e98a8fbc7f957831cdb56c5873efd5f0e5de27860137"
+    },
+    {
+      "file": "browser-mobile-events.png",
+      "sha256": "123dab4806664f0db104e1c8855c8c5adeb1064194a76fac0956b920b48530c2"
+    }
+  ]
+}

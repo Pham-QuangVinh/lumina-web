@@ -1,0 +1,54 @@
+PASS - Invalid user operation PUT /api/users
+PASS - Invalid user operation DELETE /api/users
+PASS - Invalid user operation POST /api/users/123
+PASS - Public product listing
+PASS - Public product details
+PASS - Public store policy
+PASS - Public product image
+PASS - Bootstrap remains reachable
+PASS - Customer login
+PASS - Customer register
+PASS - Change password
+PASS - Customer profile
+PASS - Customer checkout
+PASS - Checkout quotation
+PASS - Customer order history
+PASS - Cancel owned order
+PASS - Shared product listing
+PASS - Shared product details
+PASS - Shared dashboard
+PASS - Shared search
+PASS - Read own notifications
+PASS - Mark notification as read
+PASS - Authenticated upload
+PASS - Create product
+PASS - Update product
+PASS - Create product variant
+PASS - Inventory management
+PASS - Inventory history
+PASS - Manage orders
+PASS - View customer records
+PASS - Employee records
+PASS - List user accounts
+PASS - Update user account
+PASS - Read roles
+PASS - Update roles
+PASS - Read reports
+PASS - Read security activity
+PASS - Create admin notification
+PASS - Unknown endpoint denied
+PASS - Invalid login method denied
+PASS - Public store writes denied
+PASS - Invalid checkout method denied
+PASS - Unknown nested route denied
+PASS - Unexpected HTTP method denied
+PASS - Inventory history cannot be modified
+PASS - Inventory collection cannot be deleted
+PASS - Management order cannot be deleted
+PASS - Order item update cannot use GET
+PASS - Category cannot be updated without ID
+PASS - Employee collection cannot be deleted
+PASS - Supplier item cannot be created using POST
+PASS - Customer item cannot be created using POST
+
+RESULT: 52/52 Zero Trust API policy tests PASSED

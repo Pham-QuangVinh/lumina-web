@@ -22,7 +22,8 @@ export interface VerifiedAccessIdentity {
 
 export class ZeroTrustAccessError extends Error {
   constructor(
-    public readonly code: string
+    public readonly code: string,
+    public readonly securityReason?: 'JWT_EXPIRED'
   ) {
     super(code);
     this.name = 'ZeroTrustAccessError';
@@ -144,6 +145,7 @@ export async function verifyAccessJWT(
 
     payload = result.payload;
   } catch (error) {
+    if (error instanceof errors.JWTExpired) throw new ZeroTrustAccessError('IAP_TOKEN_INVALID', 'JWT_EXPIRED');
     if (error instanceof errors.JWKSTimeout || error instanceof TypeError ||
       (error instanceof errors.JOSEError && error.code === 'ERR_JOSE_GENERIC')) {
       throw new ZeroTrustAccessError('IAP_UNAVAILABLE');

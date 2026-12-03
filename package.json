@@ -34,10 +34,20 @@
     "test:owasp": "node --import tsx tests/embedded.ts owasp",
     "test:owasp-registration": "node --import tsx tests/embedded.ts owasp-registration",
     "db:role": "node --env-file=.env --import tsx backend/scripts/runtime-role.ts",
-    "test:embedded": "npm run build && node --import tsx tests/embedded.ts"
+    "test:embedded": "npm run build && node --import tsx tests/embedded.ts",
+    "test:security-monitoring": "node --import tsx tests/embedded.ts security-monitoring",
+    "test:security-monitoring:unit": "node --import tsx tests/security-monitoring-unit.ts",
+    "test:security-monitoring:ui": "node --import tsx tests/security-monitoring-ui.tsx",
+    "test:security-monitoring:perf": "node --import tsx tests/embedded.ts security-monitoring-performance",
+    "security:retention": "node --import tsx backend/scripts/security-monitoring-retention.ts",
+    "test:security-monitoring:verification": "node --import tsx tests/embedded.ts security-monitoring-verification",
+    "test:security-monitoring:browser": "node --import tsx tests/embedded.ts security-monitoring-browser",
+    "test:security-monitoring:stage4": "node scripts/security-monitoring-evidence.mjs",
+    "test:security-monitoring:migration": "node --import tsx tests/security-monitoring-migration.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.3",
+    "@vercel/analytics": "^2.0.1",
     "@vercel/functions": "^3.9.11",
     "dotenv": "^18.0.7",
     "jose": "^6.2.13",

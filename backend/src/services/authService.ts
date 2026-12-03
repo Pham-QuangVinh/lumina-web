@@ -4,15 +4,18 @@ import { sendResetEmail } from './mailService.js';
 import { z } from 'zod';
 import { AppError, one, run, db, stmt, digest, random, hashPassword, verifyPassword, throttle, audit, ip, startSession, currentUser, safeUser, csrf } from '../middleware/security.js';
 import { parse, password, registerSchema } from './validation.js';
+import { securityError } from '../middleware/security.js';
+import { clearObservationActor, recordSecurityFact } from '../middleware/securityObservation.js';
 export async function auth(req: Request, action: string, data: any, user: any) {
     csrf(req, action === 'logout' || action === 'change-password' ? user : null);
     if (action === 'login') {
+        clearObservationActor();
         const d = parse(z.object({ login: z.string().min(1).max(150), password: z.string().max(128), remember: z.boolean().optional() }), data);
         const u = await authModel.authQuery1(d.login, d.login);
         const fallback = 'pbkdf2_sha256:600000:' + '0'.repeat(64) + ':' + '0'.repeat(64);
         const valid = await verifyPassword(d.password, u?.password_hash || fallback);
         if (u?.locked_until > Date.now())
-            throw new AppError(429, 'Tài khoản tạm khóa. Thử lại sau 15 phút.');
+            throw securityError(new AppError(429, 'Tài khoản tạm khóa. Thử lại sau 15 phút.'),'AUTHENTICATION_DENIED','TEMPORARY_LOCKOUT',{stage:'AUTH',targetUserId:u.id});
         if (!u || !valid) {
             await audit(req,u?.id || null,'LOGIN_FAILED','Session');
             if (u)
@@ -20,7 +23,7 @@ export async function auth(req: Request, action: string, data: any, user: any) {
             throw new AppError(401, 'Email hoặc mật khẩu không chính xác.');
         }
         if (u.status !== 'Active')
-            throw new AppError(403, 'Tài khoản đang chờ duyệt, bị khóa hoặc đã ngừng hoạt động.');
+            throw securityError(new AppError(403, 'Tài khoản đang chờ duyệt, bị khóa hoặc đã ngừng hoạt động.'),u.status==='Disabled'?'ACCOUNT_DISABLED':'AUTHENTICATION_DENIED',u.status==='Pending'?'ACCOUNT_PENDING':u.status==='Locked'?'ACCOUNT_LOCKED':'ACCOUNT_DISABLED',{stage:'AUTH',targetUserId:u.id});
         await authModel.authQuery3(u.id);
         if(u.password_hash.split(':').length===2) await authModel.upgradePasswordHash(await hashPassword(d.password),u.id);
         const s = await startSession(req, u.id, !!d.remember);
@@ -56,6 +59,7 @@ export async function auth(req: Request, action: string, data: any, user: any) {
                 catch {
                     // The public reply must not reveal account existence or SMTP details.
                     console.warn('Security event',{action:'PASSWORD_RESET_DELIVERY_FAILED',userId:u.id});
+                    recordSecurityFact('PASSWORD_RESET_DELIVERY_FAILED','RECOVERY_DELIVERY_FAILED',{stage:'SMTP',targetUserId:u.id},false);
                 }
             }
         }
