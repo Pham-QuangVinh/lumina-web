@@ -36,7 +36,7 @@
     "db:role": "node --env-file=.env --import tsx backend/scripts/runtime-role.ts",
     "test:embedded": "npm run build && node --import tsx tests/embedded.ts",
     "test:security-monitoring": "node --import tsx tests/embedded.ts security-monitoring",
-    "test:security-monitoring:unit": "node --import tsx tests/security-monitoring-unit.ts && node --import tsx tests/security-monitoring-runtime.ts",
+    "test:security-monitoring:unit": "node --import tsx tests/security-monitoring-unit.ts && node --import tsx tests/security-monitoring-runtime.ts && node --import tsx tests/security-monitoring-telemetry.ts",
     "test:security-monitoring:ui": "node --import tsx tests/security-monitoring-ui.tsx",
     "test:security-monitoring:perf": "node --import tsx tests/embedded.ts security-monitoring-performance",
     "security:retention": "node --import tsx backend/scripts/security-monitoring-retention.ts",

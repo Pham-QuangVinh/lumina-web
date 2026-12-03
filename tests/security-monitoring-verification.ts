@@ -43,7 +43,7 @@ async function failed(target:number|null,time:string,clientKey='a'.repeat(64),le
   const row=await run("INSERT INTO activity_logs(user_id,action,resource,ip,created_at,request_id,security_context) VALUES(?,'LOGIN_FAILED','TEST_ONLY_STAGE4','TEST_ONLY',?,?,?)",target,time,randomUUID(),legacy?null:JSON.stringify({schemaVersion:1,eventType:'LOGIN_FAILED',actorUserId:null,targetUserId:target,actorAssurance:'UNKNOWN',clientKey,clientKeyVersion:'v1',method:'POST',routeTemplate:'/api/auth/login'}));
   return (await transaction(()=>eventByKey(requestDatabase(),'a.'+row.meta.last_row_id)))!;
 }
-const evaluate=(events:any[],deadline=Date.now()+15000)=>telemetryTransaction(deadline,client=>evaluateCandidates(client,events,deadline));
+const evaluate=(events:any[],deadline=Date.now()+15000)=>telemetryTransaction(Math.max(deadline,Date.now()+2000),client=>evaluateCandidates(client,events,deadline));
 const at=(base:number,offset:number)=>new Date(base+offset).toISOString();
 try{
   await pool.query('CREATE ROLE anon NOLOGIN');await pool.query('CREATE ROLE authenticated NOLOGIN');
@@ -70,7 +70,7 @@ try{
     await reset();const base=Date.now()-60000;let latest:any;
     for(let n=0;n<5;n++)latest=await fact(employee.id,at(base,n));
     // Exercise twenty detector transactions, independently of the production telemetry
-    // 200ms acquire/drop policy (that policy is tested by LC01 and the burst benchmark).
+    // bounded telemetry acquire/drop policy (tested by LC01 and the burst benchmark).
     const results=await Promise.all(Array.from({length:20},()=>transaction(()=>evaluateCandidates(requestDatabase(),[latest],Date.now()+15000))));
     eq(results.reduce((sum,result)=>sum+result.opened,0),1);eq((await one('SELECT count(*) n FROM security_alerts')).n,1);eq((await one('SELECT count(*) n FROM security_alert_history')).n,1);
     let alert=await one('SELECT * FROM security_alerts LIMIT 1');eq(alert.trigger_count,5);
@@ -152,6 +152,11 @@ try{
     await run("CREATE FUNCTION test_only_detector_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'TEST_ONLY_DETECTOR_FAILURE'; END $$");await run('CREATE TRIGGER test_only_detector_failure BEFORE UPDATE ON security_alerts FOR EACH ROW EXECUTE FUNCTION test_only_detector_failure()');
     const fresh=await call('users','GET',employee,undefined,employee.jwt,false);
     try{await assert.rejects(()=>flushObservation(fresh.observation!));checks++;eq((await one('SELECT count(*) n FROM security_events WHERE request_id=?',fresh.observation!.requestId)).n,1);}finally{await run('DROP TRIGGER test_only_detector_failure ON security_alerts');await run('DROP FUNCTION test_only_detector_failure()');}
+    const histories=(await one('SELECT count(*) n FROM security_alert_history')).n;
+    await transaction(()=>service.reconcileSecurityEvents(requestDatabase(),{}));
+    eq((await one('SELECT count(*) n FROM security_events WHERE request_id=?',fresh.observation!.requestId)).n,1);
+    await transaction(()=>service.reconcileSecurityEvents(requestDatabase(),{}));
+    eq((await one('SELECT count(*) n FROM security_alert_history')).n,histories,'Reconciliation does not duplicate existing alert history');
   });
   await group('RB01 anonymous matrix, LC01 Vercel waitUntil contract',async()=>{
     const alert=(await one('SELECT id FROM security_alerts LIMIT 1')).id;
@@ -162,14 +167,35 @@ try{
     (globalThis as any)[symbol]={get:()=>({waitUntil:(task:Promise<void>)=>tracked.push(task)})};
     try{const {default:adapter}=await import('../api/index');const response=await adapter.fetch(new Request('https://lumina.test/api/index?path=workspace/api/users'));eq(response.status,403);eq(tracked.length,1);await Promise.all(tracked);eq((await one('SELECT count(*) n FROM security_events WHERE request_id=?',response.headers.get('X-Request-ID'))).n,1);}finally{if(previous===undefined)delete (globalThis as any)[symbol];else (globalThis as any)[symbol]=previous;}
   });
-  await group('F04 unknown commit outcome retries identical IDs',async()=>{
+  await group('F04 unknown commit outcome stops automatic retry; explicit replay deduplicates',async()=>{
     const observed=await call('users','GET',employee,undefined,employee.jwt,false),connect=pool.connect;let injected=false;
     (pool as any).connect=async()=>{
       const client=await connect.call(pool),query=client.query,release=client.release;
       (client as any).query=async(...args:any[])=>{const result=await (query as any).apply(client,args);if(args[0]==='COMMIT'&&!injected){injected=true;throw Object.assign(new Error('TEST_ONLY_COMMIT_RECEIPT_LOST'),{code:'08006'});}return result;};
-      client.release=(error?:Error|boolean)=>{client.query=query;release.call(client,error);};return client;
+      client.release=(error?:Error|boolean)=>{client.query=query;client.release=release;release.call(client,error);};return client;
     };
-    try{await flushObservation(observed.observation!);ok(injected);eq((await one('SELECT count(*) n FROM security_events WHERE request_id=?',observed.observation!.requestId)).n,1);}finally{pool.connect=connect;}
+    try{await assert.rejects(()=>flushObservation(observed.observation!),(error:any)=>error.outcome.persistence==='UNKNOWN'&&error.failure.sqlstate==='08006');checks++;ok(injected);eq((await one('SELECT count(*) n FROM security_events WHERE request_id=?',observed.observation!.requestId)).n,1);}finally{pool.connect=connect;}
+    await flushObservation(observed.observation!);eq((await one('SELECT count(*) n FROM security_events WHERE request_id=?',observed.observation!.requestId)).n,1);
+  });
+  await group('F04B lost detector COMMIT receipt preserves one alert and history',async()=>{
+    await reset();const base=Date.now()-10000;
+    for(let n=0;n<4;n++)await fact(employee.id,at(base,n));
+    const observed=await call('users','GET',employee,undefined,employee.jwt,false),connect=pool.connect;
+    let commits=0;
+    (pool as any).connect=async()=>{
+      const client=await connect.call(pool),query=client.query,release=client.release;
+      (client as any).query=async(...args:any[])=>{
+        const result=await (query as any).apply(client,args);
+        if(args[0]==='COMMIT'&&++commits===2)throw Object.assign(new Error('TEST_ONLY_DETECTOR_COMMIT_RECEIPT_LOST'),{code:'08006'});
+        return result;
+      };
+      client.release=(error?:Error|boolean)=>{client.query=query;client.release=release;release.call(client,error);};return client;
+    };
+    try{await assert.rejects(()=>flushObservation(observed.observation!),(error:any)=>error.outcome.persistence==='COMMITTED'&&error.outcome.detection==='UNKNOWN');checks++;eq(commits,2);}finally{pool.connect=connect;}
+    const before=await one('SELECT (SELECT count(*) FROM security_events) events,(SELECT count(*) FROM security_alerts) alerts,(SELECT count(*) FROM security_alert_history) history');
+    eq(before,{events:5,alerts:1,history:1});
+    await flushObservation(observed.observation!);
+    eq(await one('SELECT (SELECT count(*) FROM security_events) events,(SELECT count(*) FROM security_alerts) alerts,(SELECT count(*) FROM security_alert_history) history'),before);
   });
   await group('OP02 feature off on schema without Monitoring names/context',async()=>{
     process.env.SECURITY_MONITORING_ENABLED='false';process.env.SECURITY_MONITORING_CAPTURE_ENABLED='false';

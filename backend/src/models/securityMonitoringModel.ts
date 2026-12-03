@@ -5,6 +5,7 @@ import { config } from '../config/runtime.js';
 import { monitoringLimits } from '../config/securityMonitoring.js';
 import { eventDefinitions, selfMonitoringEvents, type SecurityAlertDTO, type SecurityEventDTO } from '../../../shared/securityMonitoring.js';
 import { sanitizeSecurityMetadata } from '../middleware/securityObservation.js';
+import { TelemetryFailure, telemetryDiagnostic, type TelemetryContext, type TelemetryStage } from '../services/securityTelemetryDiagnostics.js';
 
 export type MonitoringClient = Pick<PoolClient, 'query'>;
 export interface EventFilter { from: string; to: string; severity?: string; category?: string; eventType?: string; source?: string; actorUserId?: number; targetUserId?: number; requestId?: string; q?: string; includeSelf?: boolean; }
@@ -75,22 +76,93 @@ export async function committedCandidates(client: MonitoringClient, observation:
   const data = await documents(client, 'SELECT to_jsonb(f) document FROM security_event_feed f WHERE f.event_key=ANY($1::text[]) AND f.request_id=$2 AND f.context_quality=\'CAPTURED\' ORDER BY f.occurred_at,f.event_key', [keys, observation.requestId]);
   return data.map(eventDTO);
 }
-function borrowWithin(deadline: number): Promise<PoolClient> {
+let pendingObservationBorrows = 0;
+function borrowWithin(deadline: number, context: TelemetryContext): Promise<PoolClient> {
+  const startedAt = Date.now();
+  if (startedAt >= deadline) return Promise.reject(new TelemetryFailure('MONITORING_DEADLINE','ACQUIRE'));
+  // A timed-out pool.connect cannot be cancelled. Keep those pending borrows
+  // counted until settlement, so expiring jobs cannot build an unlimited queue
+  // inside pg. Direct administrative detector transactions are not observations.
+  const tracked = Boolean(context.requestId);
+  if (tracked && pendingObservationBorrows >= monitoringLimits.batches) return Promise.reject(new TelemetryFailure('MONITORING_ACQUIRE_BUSY','ACQUIRE'));
+  if (tracked) pendingObservationBorrows++;
   return new Promise((resolve, reject) => {
     let finished = false;
-    const timer = setTimeout(() => { finished = true; reject(new Error('MONITORING_ACQUIRE_TIMEOUT')); }, Math.max(1, Math.min(200, deadline - Date.now())));
-    pool.connect().then(client => { clearTimeout(timer); if (finished) client.release(); else { finished = true; resolve(client); } }, error => { clearTimeout(timer); if (!finished) { finished = true; reject(error); } });
+    const timer = setTimeout(() => { finished = true; reject(new TelemetryFailure('MONITORING_ACQUIRE_TIMEOUT','ACQUIRE',Date.now()-startedAt)); }, Math.max(1, Math.min(monitoringLimits.acquireMs, deadline - startedAt)));
+    // A timed-out borrow still owns its eventual client. Never abandon that
+    // promise or allow a late rejection/release failure to become unhandled.
+    void Promise.resolve().then(() => pool.connect()).then(client => {
+      if (tracked) pendingObservationBorrows--;
+      clearTimeout(timer);
+      if (finished || Date.now() >= deadline) {
+        try { client.release(); }
+        catch (error) { telemetryDiagnostic('FLUSH_FAILED','RELEASE',context,new TelemetryFailure('MONITORING_RELEASE_FAILED','RELEASE',Date.now()-startedAt,error)); }
+        if (!finished) { finished = true; reject(new TelemetryFailure('MONITORING_ACQUIRE_TIMEOUT','ACQUIRE',Date.now()-startedAt)); }
+      } else { finished = true; resolve(client); }
+    }, error => { if (tracked) pendingObservationBorrows--; clearTimeout(timer); if (!finished) { finished = true; reject(new TelemetryFailure('MONITORING_POOL_REJECTED','ACQUIRE',Date.now()-startedAt,error)); } });
   });
 }
-export async function telemetryTransaction<T>(deadline: number, fn: (client: MonitoringClient) => Promise<T>): Promise<T> {
-  if (Date.now() >= deadline) throw new Error('MONITORING_DEADLINE');
-  const client = await borrowWithin(deadline); let broken = false;
+async function telemetryStep<T>(stage: TelemetryStage, deadline: number, fn: () => Promise<T>): Promise<T> {
+  const startedAt = Date.now();
+  if (startedAt >= deadline) throw new TelemetryFailure('MONITORING_DEADLINE',stage);
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await client.query('BEGIN');
-    await client.query('SELECT set_config($1,$2,true),set_config($3,$4,true),set_config($5,$6,true),set_config($7,$8,true)', ['search_path', config.schema, 'statement_timeout', String(Math.max(1, Math.min(monitoringLimits.queryMs, deadline - Date.now()))), 'lock_timeout', String(monitoringLimits.lockMs), 'TimeZone', 'UTC']);
-    const result = await fn(client);
-    if (Date.now() >= deadline) throw new Error('MONITORING_DEADLINE');
-    await client.query('COMMIT'); return result;
-  } catch (error) { try { await client.query('ROLLBACK'); } catch { broken = true; } throw error; }
-  finally { client.release(broken ? new Error('MONITORING_CONNECTION_FAILED') : undefined); }
+    const result = await Promise.race([Promise.resolve().then(fn),new Promise<never>((_,reject) => {
+      timer = setTimeout(() => reject(new TelemetryFailure('MONITORING_DEADLINE',stage,Date.now()-startedAt)),Math.max(1,deadline-startedAt));
+    })]);
+    if (Date.now() >= deadline) throw new TelemetryFailure('MONITORING_DEADLINE',stage,Date.now()-startedAt);
+    return result;
+  } catch (error) { throw error instanceof TelemetryFailure ? error : new TelemetryFailure('MONITORING_QUERY_FAILED',stage,Date.now()-startedAt,error); }
+  finally { if (timer) clearTimeout(timer); }
+}
+export async function telemetryTransaction<T>(deadline: number, fn: (client: MonitoringClient) => Promise<T>, context: TelemetryContext & { workStage?: 'PERSIST_FACTS' | 'EVALUATE_CANDIDATES' } = {}): Promise<T> {
+  const workDeadline = deadline-monitoringLimits.cleanupMs-monitoringLimits.commitReserveMs;
+  const client = await borrowWithin(workDeadline,context);
+  let broken = false, commitStarted = false, committed = false, rolledBack = false, released = false, workActive = true;
+  let failure: TelemetryFailure | undefined, result!: T;
+  const workStage = context.workStage || 'EVALUATE_CANDIDATES';
+  const wrapped = { query: (...args: any[]) => {
+    if (!workActive) return Promise.reject(new TelemetryFailure('MONITORING_DEADLINE',workStage));
+    return telemetryStep(workStage,workDeadline,() => (client.query as any)(...args));
+  }} as MonitoringClient;
+  try {
+    await telemetryStep('BEGIN',workDeadline,() => client.query('BEGIN'));
+    await telemetryStep('SETTINGS',workDeadline,() => client.query('SELECT set_config($1,$2,true),set_config($3,$4,true),set_config($5,$6,true),set_config($7,$8,true)', ['search_path', config.schema, 'statement_timeout', String(Math.max(1, Math.min(monitoringLimits.queryMs, workDeadline - Date.now()))), 'lock_timeout', String(monitoringLimits.lockMs), 'TimeZone', 'UTC']));
+    result = await telemetryStep(workStage,workDeadline,() => fn(wrapped));
+    workActive = false;
+    const receipt = await telemetryStep('COMMIT',deadline-monitoringLimits.cleanupMs,() => { commitStarted = true; return client.query('COMMIT'); });
+    if (receipt.command !== 'COMMIT') {
+      rolledBack = receipt.command === 'ROLLBACK';
+      throw new TelemetryFailure('MONITORING_TRANSACTION_ABORTED','COMMIT');
+    }
+    committed = true;
+  } catch (error) {
+    workActive = false;
+    failure = error instanceof TelemetryFailure ? error : new TelemetryFailure('MONITORING_QUERY_FAILED',workStage,0,error);
+    // A later ROLLBACK acknowledgement cannot disambiguate an earlier COMMIT.
+    broken = commitStarted && !rolledBack;
+    try {
+      const receipt = await telemetryStep('ROLLBACK',Math.min(deadline,Date.now()+monitoringLimits.cleanupMs),() => client.query('ROLLBACK'));
+      if (!commitStarted) rolledBack = receipt.command === 'ROLLBACK';
+      if (receipt.command !== 'ROLLBACK') broken = true;
+    } catch (rollbackError) {
+      broken = true;
+      telemetryDiagnostic('FLUSH_FAILED','ROLLBACK',context,new TelemetryFailure('MONITORING_ROLLBACK_FAILED','ROLLBACK',rollbackError instanceof TelemetryFailure?rollbackError.durationMs:0,rollbackError));
+    }
+  } finally {
+    workActive = false;
+    const startedAt = Date.now();
+    try { client.release(broken ? new Error('MONITORING_CONNECTION_FAILED') : undefined); released = true; }
+    catch (error) {
+      const releaseFailure = new TelemetryFailure('MONITORING_RELEASE_FAILED','RELEASE',Date.now()-startedAt,error);
+      if (!failure) failure = releaseFailure;
+      else telemetryDiagnostic('FLUSH_FAILED','RELEASE',context,releaseFailure);
+    }
+  }
+  if (failure) {
+    failure.outcome = committed ? 'COMMITTED' : rolledBack ? 'ROLLED_BACK' : 'UNKNOWN';
+    failure.retrySafe = !commitStarted && rolledBack && released && ['40001','40P01','55P03'].includes(failure.sqlstate || '');
+    throw failure;
+  }
+  return result;
 }
