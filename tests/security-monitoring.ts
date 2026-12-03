@@ -87,9 +87,30 @@ try{
   const failedAudit=await one("SELECT security_context FROM activity_logs WHERE action='LOGIN_FAILED' AND user_id=? ORDER BY id DESC LIMIT 1",guest.id);equal(failedAudit.security_context.actorUserId,null);equal(failedAudit.security_context.targetUserId,guest.id);
   for(let index=0;index<5;index++){const failed=await call('auth/login','POST',undefined,{login:'unknown-test-only-account',password:canary});equal(failed.response.status,401);}
   equal((await one("SELECT count(*) n FROM security_alerts WHERE rule_id='R01B'")).n,1);
-  for(let index=0;index<5;index++){const denied=await call('/workspace/api/users','GET',employee);equal(denied.response.status,403);}
+  const usersPaths=['/api/users','/workspace/api/users','/api/index?path=workspace/api/users','/workspace/api/users?path=workspace/api/users','/workspace/api/users?token='+canary];
+  for(const path of usersPaths){
+    const denied=await call(path,'GET',employee);equal(denied.response.status,403);
+    equal(denied.observation!.routeTemplate,'/api/users');
+    equal(denied.observation!.requestId,denied.response.headers.get('X-Request-ID'));
+    equal(await one('SELECT route_template,event_type,severity,decision,reason_code,actor_role,actor_assurance,actor_user_id,status_code,method,request_id FROM security_events WHERE request_id=?',denied.observation!.requestId),{
+      route_template:'/api/users',event_type:'AUTHORIZATION_DENIED',severity:'MEDIUM',decision:'DENY',reason_code:'PERMISSION_DENIED',
+      actor_role:'Employee',actor_assurance:'IAP_SESSION',actor_user_id:employee.id,status_code:403,method:'GET',request_id:denied.response.headers.get('X-Request-ID')
+    });
+  }
   equal((await one("SELECT count(*) n FROM security_events WHERE event_type='AUTHORIZATION_DENIED' AND actor_user_id=?",employee.id)).n,5);
   equal((await one("SELECT count(*) n FROM security_alerts WHERE rule_id='R02'")).n,1);
+  for(const prefix of ['/api/','/workspace/api/']){
+    const allowed=await call(prefix+'users','GET',admin);
+    equal(allowed.response.status,200);equal(allowed.observation!.routeTemplate,'/api/users');equal(allowed.observation!.actorAssurance,'IAP_SESSION');
+    equal(allowed.observation!.requestId,allowed.response.headers.get('X-Request-ID'));
+    const guestDenied=await call(prefix+'users','GET',guest);
+    equal(guestDenied.response.status,403);equal(guestDenied.observation!.routeTemplate,'/api/users');
+    // Binding precedes the gate: even denials before a session lookup have a
+    // sanitized route template and the same response/observation correlation ID.
+    const early=await call(prefix+'users?token='+canary,'GET',undefined,undefined,{jwt:null});
+    equal(early.response.status,403);equal((await early.response.json()).code,'IAP_REQUIRED');
+    equal(early.observation!.routeTemplate,'/api/users');equal(early.observation!.requestId,early.response.headers.get('X-Request-ID'));
+  }
   for(let index=0;index<3;index++){const denied=await call('/workspace/api/inventory','GET',employee,undefined,{jwt:await token('different-identity@monitoring.test')});equal(denied.response.status,403);equal((await denied.response.json()).code,'IAP_IDENTITY_MISMATCH');}
   equal((await one("SELECT count(*) n FROM security_alerts WHERE rule_id='R03'")).n,1);
   // Before the explicit flush, gate rejection has no DB access/body read/controller call.
@@ -103,7 +124,7 @@ try{
     const body=await missingInventory.response.clone().json();equal(body.code,'IAP_REQUIRED');equal(body.requestId,missingInventory.observation!.requestId);equal(missingInventory.response.headers.get('X-Request-ID'),body.requestId);equal(forbiddenQueries,0);
   }
   finally{pool.query=originalQuery;pool.connect=originalConnect;}
-  await flushObservation(blocked!.observation!);equal((await one("SELECT count(*) n FROM security_events WHERE event_type='ACCESS_JWT_MISSING'")).n,1);
+  await flushObservation(blocked!.observation!);equal((await one("SELECT count(*) n FROM security_events WHERE event_type='ACCESS_JWT_MISSING' AND request_id=?",blocked!.observation!.requestId)).n,1);
   // Cold telemetry acquisition is delayed beyond the old 200ms cap. The 403
   // already exists; no session query or business work ran before rejection.
   let cold=true;const coldConnect=pool.connect;
