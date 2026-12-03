@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { activeAlertStatuses, alertStatuses, categories, eventTypes, exportColumns, severities, type MonitoringMeta } from '../../../shared/securityMonitoring.js';
 import { monitoringLimits, readMonitoringConfig, securityRules } from '../config/securityMonitoring.js';
 import { AppError } from '../middleware/security.js';
+import { requestDiagnostic } from '../config/requestDiagnostics.js';
 import { recordSecurityFact } from '../middleware/securityObservation.js';
 import { alertById, alertDTO, documents, eventByKey, eventDTO, eventPage, eventWhere, publicEvent, rows, type EventFilter, type MonitoringClient } from '../models/securityMonitoringModel.js';
 import { evaluateCandidates, lockCandidateSubjects } from './securityAlertService.js';
@@ -12,9 +13,15 @@ const id = z.coerce.number().int().positive().max(2147483647);
 const eventKey = z.string().regex(/^(?:a\.[1-9][0-9]{0,9}|s\.[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i);
 const cursorSchema = z.object({ time: iso, id: z.string().min(1).max(80), hash: z.string().regex(/^[a-f0-9]{64}$/), from: iso.optional(), to: iso.optional() }).strict();
 function invalid(message = 'Bộ lọc không hợp lệ.', code = 'INVALID_FILTER'): never { throw new AppError(400, message, code); }
-export function validate<T>(schema: z.ZodType<T>, input: unknown): T { const result = schema.safeParse(input); return result.success ? result.data : invalid(); }
+export function validate<T>(schema: z.ZodType<T>, input: unknown): T {
+  const result = schema.safeParse(input);
+  if (result.success) return result.data;
+  requestDiagnostic('VALIDATION', { issues: result.error.issues.map(issue => issue.code), unexpected: result.error.issues.flatMap(issue => issue.code === 'unrecognized_keys' ? issue.keys : []) });
+  return invalid();
+}
 export function queryInput(url: URL) {
-  if ([...new Set(url.searchParams.keys())].some(key => url.searchParams.getAll(key).length !== 1)) invalid();
+  const duplicates = [...new Set(url.searchParams.keys())].filter(key => url.searchParams.getAll(key).length !== 1);
+  if (duplicates.length) { requestDiagnostic('QUERY', { names: url.searchParams.keys(), duplicates }); invalid(); }
   return Object.fromEntries(url.searchParams);
 }
 const filterFields = { from: iso.optional(), to: iso.optional(), severity: z.enum(severities).optional(), category: z.enum(categories as [string, ...string[]]).optional(),

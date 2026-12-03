@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { config } from '../config/runtime.js';
 import { apiPath } from '../config/apiPath.js';
 import { markObservationCommitted } from '../middleware/securityObservation.js';
+import { requestDiagnostic } from '../config/requestDiagnostics.js';
 // Counts, monetary values and epoch milliseconds fit the application's limits.
 types.setTypeParser(20, Number);
 types.setTypeParser(1700, Number);
@@ -39,10 +40,7 @@ async function execute(s:Statement, returning=false) {
   const table=sql.match(/^INSERT INTO\s+([a-z_]+)/i)?.[1];
   if(returning && table && idTables.has(table) && !/\bRETURNING\b/i.test(sql))sql+=' RETURNING id';
   if (!context.getStore()) return transaction(() => execute(s, returning));
-  const raw=await context.getStore()!.query(sql,s.args).catch(error=> {
-    if(process.env.NODE_ENV==='test')console.error('Test SQL error:',error.message,'SQL:',sql);
-    throw error;
-  });
+  const raw=await context.getStore()!.query(sql,s.args);
   const result=Array.isArray(raw) ? raw[raw.length-1] : raw;
   return {results:result.rows,meta:{changes:result.rowCount || 0,last_row_id:result.rows[0]?.id}};
 }
@@ -53,15 +51,24 @@ export const run=(sql:string,...args:any[]) => execute(stmt(sql,...args),true);
 export async function transaction<T>(fn:()=>Promise<T>, lock=false):Promise<T> {
   if(context.getStore())return fn();
   const client=await pool.connect();
+  let released = false;
   try {
     await client.query('BEGIN');
     await client.query(`SET LOCAL search_path TO "${config.schema}"`);
     await client.query("SET LOCAL statement_timeout = '15s'");
     if(lock)await client.query('SELECT pg_advisory_xact_lock(728341901)');
     const result=await context.run(client,fn);
-    await client.query('COMMIT');return result;
-  } catch(error) {await client.query('ROLLBACK');throw error;}
-  finally {client.release();}
+    const committed = await client.query('COMMIT');
+    // PostgreSQL accepts COMMIT in an aborted transaction but returns ROLLBACK.
+    if (committed.command !== 'COMMIT') throw Object.assign(new Error('Transaction did not commit'), { code: '25P02' });
+    return result;
+  } catch(error) {
+    requestDiagnostic('TRANSACTION_ROLLBACK', { error });
+    try { await client.query('ROLLBACK'); }
+    catch (rollbackError) { client.release(rollbackError instanceof Error ? rollbackError : true); released = true; }
+    throw error;
+  }
+  finally {if (!released) client.release();}
 }
 async function batch(statements:Statement[]) {
   return transaction(async()=> {
@@ -79,6 +86,9 @@ export const db=()=>({batch});
 export async function requestTransaction(req:Request, fn:()=>Promise<Response>) {
   const path = apiPath(new URL(req.url).pathname);
   if (!path) return new Response(JSON.stringify({error:'Page Not Found'}),{status:404,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
+  // Monitoring owns sequential quota/action transactions after authorization.
+  // Do not hold a request connection while it acquires the quota connection.
+  if (path[0] === 'security-monitoring') return fn();
   // Throttle first: its transaction commits even if input validation rejects the action.
   const action = req.method==='PUT' && path[0]==='profile' ? 'profile' : req.method === 'POST' ? new URL(req.url).pathname.match(/^\/api\/(?:auth\/)?(login|register|forgot|reset|change-password|upload)$/)?.[1] : undefined;
   if(action) {
@@ -90,8 +100,7 @@ export async function requestTransaction(req:Request, fn:()=>Promise<Response>) 
   try {
     const result = await transaction(async()=> {
       const response=await fn();
-      // Monitoring isolates its action writes in a controller savepoint, retaining only quota on failure.
-      if(response.status>=400 && path[0]!=='security-monitoring' && !(path[0]==='auth' && path[1]==='login' && [401,403,429].includes(response.status)))throw response;
+      if(response.status>=400 && !(path[0]==='auth' && path[1]==='login' && [401,403,429].includes(response.status)))throw response;
       return response;
     },path[0] !== 'security-monitoring' && !['GET','HEAD'].includes(req.method));
     markObservationCommitted(true);
