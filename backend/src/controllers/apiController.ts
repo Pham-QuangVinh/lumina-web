@@ -18,6 +18,8 @@ import { inventory, stock, orders, orderDetail, createOrder, updateOrder, editOr
 import { parse } from '../services/validation.js';
 import type { ZeroTrustGateResult } from '../middleware/zeroTrustGate.js';
 import { config } from '../config/runtime.js';
+import { monitoringCurrentUser } from '../middleware/security.js';
+import { measureRequestPhase } from '../config/requestDiagnostics.js';
 const securityHeaders = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Cache-Control': 'no-store', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' };
 function response(body: any, status = 200, cookie?: string) { const headers: any = { ...securityHeaders, 'Content-Type': 'application/json' }; if (cookie)
     headers['Set-Cookie'] = cookie; return new Response(JSON.stringify(body), { status, headers }); }
@@ -46,9 +48,13 @@ export async function handle(req: Request, gate?: ZeroTrustGateResult) {
             }
             throw new AppError(404,'Không tìm thấy trang cửa hàng.');
         }
-        const user = await currentUser(req);
-        observeActor(user, gate?.identity && gate.session?.id === user?.id ? 'IAP_SESSION' : 'SESSION');
-        assertRequestAccess(req, user, gate);
+        const authenticate = async () => {
+            const user = resource === 'security-monitoring' ? await monitoringCurrentUser(req) : await currentUser(req);
+            observeActor(user, gate?.identity && gate.session?.id === user?.id ? 'IAP_SESSION' : 'SESSION');
+            assertRequestAccess(req, user, gate);
+            return user;
+        };
+        const user = resource === 'security-monitoring' ? await measureRequestPhase('APPLICATION_AUTHORIZATION', authenticate) : await authenticate();
         const method = req.method;
         const write = !['GET', 'HEAD'].includes(method);
         if (write && Number(req.headers.get('content-length') || 0) > 3 * 1024 * 1024)

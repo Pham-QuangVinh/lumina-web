@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { config } from '../config/runtime.js';
 import { apiPath } from '../config/apiPath.js';
 import { markObservationCommitted } from '../middleware/securityObservation.js';
-import { requestDiagnostic } from '../config/requestDiagnostics.js';
+import { measureRequestPhase, requestDiagnostic } from '../config/requestDiagnostics.js';
 // Counts, monetary values and epoch milliseconds fit the application's limits.
 types.setTypeParser(20, Number);
 types.setTypeParser(1700, Number);
@@ -14,6 +14,7 @@ const ssl = process.env.DATABASE_SSL === 'true'
 const connectionUrl=new URL(config.databaseUrl);
 for(const key of ['sslmode','ssl','sslrootcert','sslcert','sslkey'])connectionUrl.searchParams.delete(key);
 export const pool = new Pool({connectionString:connectionUrl.href,ssl,max:Number(process.env.DATABASE_POOL_MAX || 2),connectionTimeoutMillis:10000,idleTimeoutMillis:10000,allowExitOnIdle:true});
+export const acquireDatabaseClient = () => measureRequestPhase('DATABASE_ACQUIRE', () => pool.connect());
 pool.on('error', error => console.error('PostgreSQL pool error', {code:(error as any).code}));
 const context = new AsyncLocalStorage<PoolClient>();
 export function currentDatabaseClient() { return context.getStore(); }
@@ -50,7 +51,7 @@ export const all=async(sql:string,...args:any[]) => (await execute(stmt(sql,...a
 export const run=(sql:string,...args:any[]) => execute(stmt(sql,...args),true);
 export async function transaction<T>(fn:()=>Promise<T>, lock=false):Promise<T> {
   if(context.getStore())return fn();
-  const client=await pool.connect();
+  const client=await acquireDatabaseClient();
   let released = false;
   try {
     await client.query('BEGIN');

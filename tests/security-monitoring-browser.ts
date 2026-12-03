@@ -17,7 +17,7 @@ const {hashPassword}=await import('../backend/src/middleware/security');
 const {createAppServer}=await import('../backend/src/server');
 const {drainMonitoring}=await import('../backend/src/services/securityMonitoringLifecycle');
 const profile=await mkdtemp(path.join(tmpdir(),'lumina-stage4-browser-'));
-const evidence='docs/security-monitoring/evidence/2026-12-02';await mkdir(evidence,{recursive:true});
+const evidence=process.env.TEST_MONITORING_EVIDENCE_DIR||'docs/security-monitoring/evidence/2026-12-02';await mkdir(evidence,{recursive:true});
 let browser:ReturnType<typeof spawn>|undefined,ws:WebSocket|undefined;
 const server=createAppServer();let checks=0;
 const eq=(a:unknown,b:unknown,message?:string)=>{assert.deepEqual(a,b,message);checks++;};

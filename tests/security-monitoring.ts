@@ -9,7 +9,8 @@ Object.assign(process.env,{DATABASE_URL:process.env.TEST_DATABASE_URL,NODE_ENV:'
 const {pool,run,one,all,transaction,requestDatabase}=await import('../backend/src/models/database');
 const {migrate}=await import('../backend/src/models/migrate');
 const {initialize}=await import('../backend/src/services/initializeService');
-const {hashPassword}=await import('../backend/src/middleware/security');
+const {hashPassword,currentUser,monitoringCurrentUser}=await import('../backend/src/middleware/security');
+const {monitoringQuotaIncrement}=await import('../backend/src/models/securityModel');
 const {createDispatcher}=await import('../backend/src/app');
 const {observeRequest}=await import('../backend/src/middleware/securityObservation');
 const {flushObservation}=await import('../backend/src/services/securityEventService');
@@ -39,11 +40,41 @@ async function login(username:string,password='TestOnly!Monitoring123'):Promise<
   const user=(await boot.response.json()).user;
   return {id:user.id,email:user.email,cookie,csrf:user.csrf,jwt:await token(user.email)};
 }
+async function measuredDatabaseCalls<T>(fn:()=>Promise<T>){
+  const connect=pool.connect;let queries=0,acquisitions=0;
+  (pool as any).connect=async()=>{
+    const client=await connect.call(pool),query=client.query,release=client.release;acquisitions++;
+    (client as any).query=(...args:any[])=>{queries++;return (query as any).apply(client,args);};
+    client.release=(error?:Error|boolean)=>{client.query=query;client.release=release;release.call(client,error);};return client;
+  };
+  try{return {result:await fn(),counts:()=>({queries,acquisitions})};}
+  finally{pool.connect=connect;}
+}
 try{
   await migrate();await initialize();
   const password=await hashPassword('TestOnly!Monitoring123');
   for(const [username,role] of [['employee-test',2],['guest-test',3]] as const){const result=await run("INSERT INTO users(name,username,email,phone,password_hash,status) VALUES(?,?,?,?,?,'Active')",username,username,username+'@monitoring.test','',password);await run('INSERT INTO user_roles(user_id,role_id) VALUES(?,?)',result.meta.last_row_id,role);}
   const admin=await login('admin'),employee=await login('employee-test'),guest=await login('guest-test');
+  // The optimized lookup preserves the full live session and permissions for
+  // every role; it never substitutes the gate's earlier session projection.
+  for(const session of [admin,employee,guest]){
+    const request=new Request('https://lumina.test/api/security-monitoring/rules',{headers:{Cookie:session.cookie}});
+    equal(await monitoringCurrentUser(request),await currentUser(request));
+  }
+  const authRequest=new Request('https://lumina.test/api/security-monitoring/rules',{headers:{Cookie:admin.cookie}});
+  const oldAuth=await measuredDatabaseCalls(()=>currentUser(authRequest));
+  const newAuth=await measuredDatabaseCalls(()=>monitoringCurrentUser(authRequest));
+  equal(oldAuth.result,newAuth.result);
+  equal(oldAuth.counts(),{queries:10,acquisitions:2});equal(newAuth.counts(),{queries:5,acquisitions:1});
+  const measuredRules=await measuredDatabaseCalls(()=>call('security-monitoring/rules','GET',admin,undefined,{flush:false}));
+  equal(measuredRules.result.response.status,200);
+  equal(measuredRules.counts(),{queries:15,acquisitions:4});
+  console.log(JSON.stringify({suite:'Monitoring SQL round trips',oldApplicationAuth:oldAuth.counts(),newApplicationAuth:newAuth.counts(),optimizedRules:measuredRules.counts(),scope:'TEST ONLY isolated PGlite; counts, not Production latency'}));
+  const atomicKey='TEST_ONLY_MONITORING_RETURNING',atomicWindow=Math.floor(Date.now()/900000);
+  equal(await transaction(()=>monitoringQuotaIncrement(requestDatabase(),atomicKey,atomicWindow)),1);
+  equal(await transaction(()=>monitoringQuotaIncrement(requestDatabase(),atomicKey,atomicWindow)),2);
+  equal(await transaction(()=>monitoringQuotaIncrement(requestDatabase(),atomicKey,atomicWindow+1)),1);
+  equal((await one('SELECT count,rate_window FROM rate_limits WHERE key=?',atomicKey)),{count:1,rate_window:atomicWindow+1});
   const loginRow=await one("SELECT id,request_id,security_context FROM activity_logs WHERE action='LOGIN' AND user_id=? ORDER BY id DESC LIMIT 1",admin.id);
   check(loginRow.request_id,'login correlation persisted');equal(loginRow.security_context.actorUserId,admin.id);
   const projection=await transaction(()=>eventByKey(requestDatabase(),'a.'+loginRow.id));equal(projection!.eventType,'LOGIN_SUCCESS');equal(projection!.recordedAt,null);

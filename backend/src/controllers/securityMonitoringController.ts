@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { monitoringPermissions, transitionReasons } from '../../../shared/securityMonitoring.js';
 import { readMonitoringConfig, securityRules } from '../config/securityMonitoring.js';
-import { AppError, authorize, csrf, throttle } from '../middleware/security.js';
+import { AppError, authorize, csrf } from '../middleware/security.js';
 import { currentObservation, markObservationCommitted, recordSecurityFact } from '../middleware/securityObservation.js';
 import { currentDatabaseClient, requestDatabase, transaction } from '../models/database.js';
-import { diagnosticRequestId, diagnosticResource, requestDiagnostic } from '../config/requestDiagnostics.js';
+import { diagnosticRequestId, diagnosticResource, measureRequestPhase, requestDiagnostic } from '../config/requestDiagnostics.js';
+import { consumeMonitoringQuota } from '../services/securityMonitoringQuota.js';
 import { changeAlertStatus } from '../services/securityAlertService.js';
 import { exportSecurityEvents, listSecurityAlerts, listSecurityEvents, queryInput, reconcileSecurityEvents, securityAlertDetail, securityEventDetail, securityOverview, validate } from '../services/securityMonitoringService.js';
 
@@ -20,20 +21,11 @@ export async function handleSecurityMonitoring(req: Request, user: any, parts: s
     // Both phases own their transaction. Never acquire a second pool connection
     // while holding a request transaction, or commit another caller's work.
     if (currentDatabaseClient()) throw new Error('Monitoring requires an independent transaction boundary');
-    const quotaError = await transaction(async () => {
-      const client = requestDatabase();
-      await client.query("SET LOCAL statement_timeout='750ms'");
-      await client.query("SET LOCAL lock_timeout='100ms'");
-      try { await throttle('monitoring-'+action+':'+user.id,({export:5,reconcile:4,status:30,read:120})[action]); }
-      catch (error) { if (error instanceof AppError && error.status === 429) return error; throw error; }
-    });
-    if (quotaError) throw quotaError;
+    await consumeMonitoringQuota('monitoring-'+action+':'+user.id,({export:5,reconcile:4,status:30,read:120})[action]);
     stage='ACTION_SETUP';
-    const result = await transaction(async () => {
+    const result = await measureRequestPhase('ACTION_TRANSACTION', () => transaction(async () => {
       const client=requestDatabase();
-      await client.query("SET LOCAL TIME ZONE 'UTC'");
-      await client.query("SET LOCAL statement_timeout='750ms'");
-      await client.query("SET LOCAL lock_timeout='100ms'");
+      await client.query("SELECT set_config('TimeZone','UTC',true),set_config('statement_timeout','750ms',true),set_config('lock_timeout','100ms',true)");
       stage='ACTION';
       let body: any;
       if (req.method==='GET') {
@@ -54,7 +46,7 @@ export async function handleSecurityMonitoring(req: Request, user: any, parts: s
       } else throw new AppError(405,'Phương thức Monitoring không được hỗ trợ.');
       stage='ACTION_COMMIT';
       return body;
-    });
+    }));
     markObservationCommitted(true);
     return result;
   } catch(error:any) {
