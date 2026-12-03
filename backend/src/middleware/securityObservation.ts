@@ -4,6 +4,7 @@ import { isIP } from 'node:net';
 import { auditPermissionNames, eventDefinitions, reasonCodes, type ActorAssurance, type SecurityEventType, type SecurityMetadata, type SecurityReason } from '../../../shared/securityMonitoring.js';
 import { monitoringLimits, readMonitoringConfig } from '../config/securityMonitoring.js';
 import { canonicalApiPath } from '../../../shared/zeroTrust.js';
+import { apiPath } from '../config/apiPath.js';
 
 export interface SecurityFact { id: string; occurredAt: string; eventType: SecurityEventType; reasonCode: SecurityReason; metadata: SecurityMetadata; primary: boolean; }
 export interface Observation {
@@ -34,16 +35,24 @@ export function sanitizeSecurityMetadata(input: unknown): SecurityMetadata {
   return Buffer.byteLength(JSON.stringify(result)) <= monitoringLimits.metadataBytes ? result : {};
 }
 export function routeTemplate(pathname: string) {
-  const path = canonicalApiPath(pathname);
-  const patterns: [RegExp, string][] = [
-    [/^\/api\/security-monitoring\/(events|alerts)\/[^/]+$/, '/api/security-monitoring/$1/:id'],
-    [/^\/api\/(products|categories|suppliers|customers|employees|users|notifications|orders|my-orders)\/[1-9][0-9]*(\/(variants|read|items|cancel))?$/, '/api/$1/:id$2'],
-    [/^\/api\/(store\/media|media)\/[^/]+$/, '/api/$1/:key'],
-    [/^\/api\/store\/products\/[1-9][0-9]*$/, '/api/store/products/:id']
-  ];
-  for (const [pattern, replacement] of patterns) if (pattern.test(path)) return path.replace(pattern, replacement);
-  if (/^\/api\/(?:bootstrap|dashboard|profile|upload|roles|activity|reports|search|shop-policy|inventory(?:\/history)?|checkout(?:\/(?:address|quote))?|store\/(?:products|policy)|zero-trust\/verify|auth\/(?:login|register|forgot|reset|logout|change-password)|security-monitoring\/(?:overview|events|alerts|rules|export|reconcile))$/.test(path)) return path;
-  return '/api/:unmatched';
+  // Use the dispatcher's path grammar, without URL parsing that could turn a
+  // malformed path into a supported one. Query/fragment data never enters logs.
+  const parts = apiPath(canonicalApiPath(pathname.split(/[?#]/,1)[0]));
+  if (!parts) return '/api/:unmatched';
+  const [resource, id, action] = parts;
+  const validId = (value: string) => /^[1-9][0-9]*$/.test(value) && positiveId(Number(value));
+  if (id && ['products','categories','suppliers','customers','employees','users','notifications','orders','my-orders'].includes(resource)) {
+    if (!validId(id)) return '/api/:unmatched';
+    return '/api/'+resource+'/:id'+(action?'/'+action:'');
+  }
+  if (resource==='security-monitoring' && action) return '/api/security-monitoring/'+id+'/:id';
+  if (resource==='media') return '/api/media/:key';
+  if (resource==='store' && action) {
+    if (id==='products') return validId(action)?'/api/store/products/:id':'/api/:unmatched';
+    return '/api/store/media/:key';
+  }
+  // All remaining segments are registered static literals, never parameters.
+  return '/api/'+parts.join('/');
 }
 export function currentObservation() { return observations.getStore(); }
 export function observeRequest<T>(fn: () => Promise<T>): Promise<{ result: T; observation?: Observation }> {

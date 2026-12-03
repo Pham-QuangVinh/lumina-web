@@ -11,18 +11,71 @@ const {subjectFor}=await import('../backend/src/services/securityAlertService');
 const {eventQuery}=await import('../backend/src/services/securityMonitoringService');
 const {classifyZeroTrustRequest,requiredApiPermission}=await import('../backend/src/config/zeroTrustPolicy');
 const {apiPath}=await import('../backend/src/config/apiPath');
+const {vercelRequest}=await import('../backend/src/config/vercelRequest');
+const {entities}=await import('../shared/entities');
 const {pool}=await import('../backend/src/models/database');
 const {authorize,AppError,assertRequestAccess,hasPermission}=await import('../backend/src/middleware/security');
 let connects=0,checks=0;
 pool.connect=(()=>{connects++;throw new Error('Unit suite must not connect to a database');}) as typeof pool.connect;
 const check=(fn:()=>void)=>{fn();checks++;};
 const canary='TEST_ONLY_JWT_PASSWORD_COOKIE_CANARY';
+for(const pathname of ['/api/users','/workspace/api/users'])check(()=>assert.equal(observation.routeTemplate(pathname),'/api/users'));
+// Audit every static route family registered by apiPath/apiController, including
+// all entity collections that the old Monitoring-only allowlist omitted.
+const collections=[...Object.keys(entities),'orders','my-orders'];
+const staticRoutes=[...collections,'bootstrap','dashboard','profile','upload','roles','activity','reports','search','shop-policy',
+  'inventory','inventory/history','checkout','checkout/address','checkout/quote','store/policy','store/products','zero-trust/verify',
+  ...['login','register','forgot','reset','logout','change-password'].map(action=>'auth/'+action),
+  ...['overview','events','alerts','rules','export','reconcile'].map(resource=>'security-monitoring/'+resource)];
+for(const route of staticRoutes){
+  for(const prefix of ['/api/','/workspace/api/']){
+    const pathname=prefix+route,canonical='/api/'+route;
+    check(()=>assert.ok(apiPath(canonical),'Registered route: '+canonical));
+    check(()=>assert.equal(observation.routeTemplate(pathname),canonical));
+    check(()=>assert.equal(observation.routeTemplate(pathname+'?token='+canary+'&path=users#'+canary),canonical));
+    check(()=>assert.ok(['GET','POST','PUT','DELETE'].some(method=>classifyZeroTrustRequest(method,canonical).iap!=='DENY')));
+  }
+}
+const mediaKey='a'.repeat(64)+'.png',alertId=randomUUID(),eventId='s.'+randomUUID();
+const parameterRoutes:[string,string][]=[
+  ...collections.map(resource=>[resource+'/2147483647',resource+'/:id'] as [string,string]),
+  ['products/1/variants','products/:id/variants'],['notifications/1/read','notifications/:id/read'],
+  ['orders/1/items','orders/:id/items'],['my-orders/1/cancel','my-orders/:id/cancel'],
+  ['store/products/1','store/products/:id'],['media/'+mediaKey,'media/:key'],['store/media/'+mediaKey,'store/media/:key'],
+  ['security-monitoring/events/'+eventId,'security-monitoring/events/:id'],
+  ['security-monitoring/events/a.123','security-monitoring/events/:id'],['security-monitoring/alerts/'+alertId,'security-monitoring/alerts/:id']
+];
+for(const [route,template] of parameterRoutes)for(const prefix of ['/api/','/workspace/api/']){
+  const pathname=prefix+route;
+  check(()=>assert.equal(observation.routeTemplate(pathname),'/api/'+template));
+  check(()=>assert.equal(observation.routeTemplate(pathname+'?token='+canary),'/api/'+template));
+  const selector=prefix==='/api/'?route:'workspace/api/'+route;
+  for(const rewrittenPath of ['/api/index',pathname]){
+    const normalized=vercelRequest(new Request('https://lumina.test'+rewrittenPath+'?path='+selector+'&secret='+canary));
+    check(()=>assert.equal(observation.routeTemplate(new URL(normalized.url).pathname),'/api/'+template));
+    check(()=>assert.ok(!observation.routeTemplate(new URL(normalized.url).pathname).includes(canary)));
+  }
+}
+const invalidRoutes=['/api/unknown/'+canary,'/api/users/1/items','/api/products/1/cancel','/api/orders/1/variants',
+  '/api/users/'+canary,'/api/users/0','/api/users/01','/api/users/2147483648','/api/store/products/2147483648',
+  '/api/users/1/extra','/api/roles/1','/api/inventory/1','/api/auth/login/extra','/api/security-monitoring/rules/'+canary,
+  '/api//users','/api/Users','/api/users/','/api/%75sers','/api/users%2f1','/api/users/../roles','/api/users\\1',
+  '/api/users-other','/api-other/users','/workspace-other/api/users','/workspace/api-other/users','/workspace/apiusers',
+  '/workspace/api//users','/workspace/api/unknown','/workspace/workspace/api/users','https://evil.example/api/users'];
+for(const pathname of invalidRoutes)check(()=>assert.equal(observation.routeTemplate(pathname),'/api/:unmatched'));
+// Metadata classification cannot grant permissions or change existing policy.
+for(const [method,route] of [['GET','users'],['POST','products'],['GET','users/1/items'],['DELETE','roles']] as const){
+  const policy=classifyZeroTrustRequest(method,'/api/'+route),permission=requiredApiPermission(method,'/api/'+route);
+  observation.routeTemplate('/workspace/api/'+route);
+  check(()=>assert.deepEqual(classifyZeroTrustRequest(method,'/api/'+route),policy));
+  check(()=>assert.equal(requiredApiPermission(method,'/api/'+route),permission));
+}
 check(()=>assert.equal(readMonitoringConfig().capture,true));
 check(()=>assert.equal(readMonitoringConfig({SECURITY_MONITORING_ENABLED:'true',SECURITY_MONITORING_CAPTURE_ENABLED:'true'}).collectionStatus,'CONFIG_ERROR'));
 check(()=>assert.equal(readMonitoringConfig({}).capture,false));
 check(()=>assert.deepEqual(observation.sanitizeSecurityMetadata({password:canary,token:canary,headers:{cookie:canary},body:{authorization:canary},requiredPermission:canary,stage:'RBAC',targetUserId:2,addedPermissions:['inventory.edit','inventory.edit']}),{stage:'RBAC',targetUserId:2,addedPermissions:['inventory.edit']}));
 check(()=>assert.deepEqual(observation.sanitizeSecurityMetadata({oldRole:'Admin\r\n'+canary,oldStatus:'Invalid',addedPermissions:['secret.password'],stage:'<script>'}),{}));
-for(const [url,expected] of [['/workspace/api/users/17','/api/users/:id'],['/api/media/'+canary,'/api/media/:key'],['/api/security-monitoring/events/s.'+randomUUID(),'/api/security-monitoring/events/:id'],['/api/unknown/'+canary,'/api/:unmatched']])check(()=>assert.equal(observation.routeTemplate(url),expected));
+for(const [url,expected] of [['/workspace/api/users/17','/api/users/:id'],['/api/media/'+canary,'/api/:unmatched'],['/api/security-monitoring/events/s.'+randomUUID(),'/api/security-monitoring/events/:id'],['/api/unknown/'+canary,'/api/:unmatched']])check(()=>assert.equal(observation.routeTemplate(url),expected));
 const req=new Request('https://lumina.test/workspace/api/users/17?token='+canary,{headers:{Cookie:canary,Authorization:canary}});
 const result=await observation.observeRequest(async()=>{
   observation.bindObservation(req,randomUUID(),'203.0.113.7');
