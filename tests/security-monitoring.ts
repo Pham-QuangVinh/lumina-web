@@ -96,10 +96,22 @@ try{
   const originalQuery=pool.query,originalConnect=pool.connect;let forbiddenQueries=0;
   (pool as any).query=()=>{forbiddenQueries++;throw new Error('Gate must not query');};
   (pool as any).connect=()=>{forbiddenQueries++;throw new Error('Gate must not connect');};
-  let blocked:Awaited<ReturnType<typeof call>>;
-  try{blocked=await call('/workspace/api/users','POST',undefined,{password:canary},{jwt:null,flush:false});equal(blocked.response.status,403);equal(blocked.request.bodyUsed,false);equal(forbiddenQueries,0);}
+  let blocked:Awaited<ReturnType<typeof call>>,missingInventory:Awaited<ReturnType<typeof call>>;
+  try{
+    blocked=await call('/workspace/api/users','POST',undefined,{password:canary},{jwt:null,flush:false});equal(blocked.response.status,403);equal(blocked.request.bodyUsed,false);equal(forbiddenQueries,0);
+    missingInventory=await call('/api/inventory','GET',undefined,undefined,{jwt:null,flush:false});equal(missingInventory.response.status,403);
+    const body=await missingInventory.response.clone().json();equal(body.code,'IAP_REQUIRED');equal(body.requestId,missingInventory.observation!.requestId);equal(missingInventory.response.headers.get('X-Request-ID'),body.requestId);equal(forbiddenQueries,0);
+  }
   finally{pool.query=originalQuery;pool.connect=originalConnect;}
   await flushObservation(blocked!.observation!);equal((await one("SELECT count(*) n FROM security_events WHERE event_type='ACCESS_JWT_MISSING'")).n,1);
+  // Cold telemetry acquisition is delayed beyond the old 200ms cap. The 403
+  // already exists; no session query or business work ran before rejection.
+  let cold=true;const coldConnect=pool.connect;
+  (pool as any).connect=async()=>{if(cold){cold=false;await new Promise(resolve=>setTimeout(resolve,300));}return coldConnect.call(pool);};
+  try{await flushObservation(missingInventory!.observation!);}finally{pool.connect=coldConnect;}
+  equal(await one('SELECT event_type,reason_code,source,decision,status_code,actor_user_id,actor_assurance FROM security_events WHERE request_id=?',missingInventory!.observation!.requestId),{event_type:'ACCESS_JWT_MISSING',reason_code:'JWT_MISSING',source:'BACKEND_GATE',decision:'DENY',status_code:403,actor_user_id:null,actor_assurance:'UNKNOWN'});
+  equal((await one('SELECT count(*) n FROM security_event_feed WHERE request_id=?',missingInventory!.observation!.requestId)).n,1);
+  equal((await one("SELECT count(*) n FROM security_events WHERE event_type='LOGIN_FAILED'")).n,0,'LOGIN_FAILED remains an ACTIVITY_LOG projection');
   // Replaying the same envelope does not duplicate events/alerts/history.
   const beforeReplay=await one('SELECT (SELECT count(*) FROM security_events) events,(SELECT count(*) FROM security_alerts) alerts,(SELECT count(*) FROM security_alert_history) history');
   await flushObservation(blocked!.observation!);
@@ -184,6 +196,13 @@ try{
     await requestDatabase().query('UPDATE rate_limits SET count=count+1 WHERE key=$1',['monitoring-read:'+admin.id]);
     try{await requestDatabase().query('SELECT 1/0');}catch(error:any){equal(error.code,'22012');}
   }),(error:any)=>error.code==='25P02');checks++;
+  equal(await one('SELECT count FROM rate_limits WHERE key=?','monitoring-read:'+admin.id),beforeAborted);
+  // The telemetry wrapper must also reject PostgreSQL's ROLLBACK command tag
+  // after a swallowed SQL error; the request's quota row remains unchanged.
+  await assert.rejects(()=>telemetryTransaction(Date.now()+4000,async client=>{
+    await client.query('UPDATE rate_limits SET count=count+1 WHERE key=$1',['monitoring-read:'+admin.id]);
+    try{await client.query('SELECT 1/0');}catch(error:any){equal(error.sqlstate,'22012');}
+  }),(error:any)=>error.code==='MONITORING_TRANSACTION_ABORTED'&&error.outcome==='ROLLED_BACK');checks++;
   equal(await one('SELECT count FROM rate_limits WHERE key=?','monitoring-read:'+admin.id),beforeAborted);
   equal((await one('SELECT 1 n')).n,1,'pool remains usable after aborted transaction');
   // Exercise both Vercel runtime shapes through authentication and real SQL.

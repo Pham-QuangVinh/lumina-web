@@ -74,7 +74,7 @@ const identifiers:string[]=[];
 const fake={release:()=>{releases++;},query:async(sql:string,args?:any[])=>{
   if(sql==='ROLLBACK')rollbacks++;
   if(sql.startsWith('INSERT INTO security_events')){identifiers.push(args![0]);if(attempts++===0)throw Object.assign(new Error('TEST_ONLY_TRANSIENT'),{code:'40001'});}
-  return {rows:[],rowCount:0};
+  return {rows:[],rowCount:0,command:sql==='COMMIT'?'COMMIT':sql==='ROLLBACK'?'ROLLBACK':undefined};
 }};
 (pool as any).connect=async()=>fake;
 await flushObservation(result.observation!);
@@ -87,8 +87,8 @@ const originalWarn=console.warn;console.warn=()=>{};
 try{await scheduleObservation(result.observation!);await drainMonitoring();check(()=>assert.equal(result.result,'unchanged'));}finally{console.warn=originalWarn;}
 const beforeRelease=releases;
 (pool as any).connect=()=>new Promise(resolve=>setTimeout(()=>resolve(fake),260));
-await assert.rejects(()=>telemetryTransaction(Date.now()+1000,async()=>{}),/ACQUIRE_TIMEOUT/);checks++;
-await new Promise(resolve=>setTimeout(resolve,100));
+await assert.rejects(()=>telemetryTransaction(Date.now()+1100,async()=>{}),/ACQUIRE_TIMEOUT/);checks++;
+await new Promise(resolve=>setTimeout(resolve,200));
 check(()=>assert.equal(releases,beforeRelease+1));
 await pool.end();
 console.log(JSON.stringify({suite:'Security Monitoring unit',checks,scope:'TEST ONLY, no DB or cloud',passed:true}));
