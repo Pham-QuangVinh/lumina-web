@@ -2,6 +2,7 @@
 import { requestTransaction } from './models/database.js';
 import { config } from './config/runtime.js';
 import { randomUUID } from 'node:crypto';
+import { diagnosticRequestId, diagnosticResource, withRequestDiagnostics } from './config/requestDiagnostics.js';
 import { apiPath } from './config/apiPath.js';
 import { checkZeroTrustGate, executeAfterZeroTrustGate } from './middleware/zeroTrustGate.js';
 import { zeroTrustSession } from './models/zeroTrustModel.js';
@@ -19,12 +20,14 @@ export function createDispatcher(dependencies: {
 } = {}) {
   const transact = dependencies.transaction ?? requestTransaction;
   const handler = dependencies.handler ?? handle;
-  return async function dispatch(request: Request, trustedIp: string) {
-    const id = randomUUID();
+  async function dispatch(request: Request, trustedIp: string) {
+    const id = diagnosticRequestId() || randomUUID();
     bindObservation(request, id, trustedIp);
     const url = new URL(request.url);
     const workspace = url.pathname.startsWith(workspaceApiPrefix);
     url.pathname = canonicalApiPath(url.pathname);
+    const path = apiPath(url.pathname);
+    if (path?.[0] === 'security-monitoring') diagnosticResource(path[1]);
     const headers = new Headers(request.headers);
     headers.delete('x-lumina-client-ip');
     headers.delete('cf-connecting-ip');
@@ -92,6 +95,9 @@ export function createDispatcher(dependencies: {
       return reply(503,'Dịch vụ tạm thời không sẵn sàng. Vui lòng thử lại.');
     }
   };
+  return (request: Request, trustedIp: string) => diagnosticRequestId()
+    ? dispatch(request, trustedIp)
+    : withRequestDiagnostics(randomUUID(), () => dispatch(request, trustedIp));
 }
 
 export const dispatch = createDispatcher();

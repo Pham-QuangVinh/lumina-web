@@ -16,6 +16,7 @@ const {flushObservation}=await import('../backend/src/services/securityEventServ
 const {eventByKey,telemetryTransaction}=await import('../backend/src/models/securityMonitoringModel');
 const {evaluateCandidates}=await import('../backend/src/services/securityAlertService');
 const {retentionPlan,applyRetentionBatch}=await import('../backend/scripts/security-monitoring-retention');
+const {vercelRequest}=await import('../backend/src/config/vercelRequest');
 const keys=await generateKeyPair('RS256');
 const dispatch=createDispatcher({keyResolver:async()=>keys.publicKey});
 const canary='TEST_ONLY_DO_NOT_LOG_PASSWORD_JWT_COOKIE';
@@ -27,7 +28,7 @@ async function token(email:string){return new SignJWT({email}).setProtectedHeade
 async function call(path:string,method='GET',session?:Session,body?:unknown,options:{jwt?:string|null;flush?:boolean;csrf?:string}={}){
   const jwt=options.jwt===null?undefined:options.jwt||session?.jwt;
   const request=new Request('https://lumina.test'+(path.startsWith('/')?path:'/api/'+path),{method,headers:{Origin:'https://lumina.test','Content-Type':'application/json',...(session?{Cookie:session.cookie,'X-CSRF-Token':options.csrf??session.csrf}:{}),...(jwt?{'Cf-Access-Jwt-Assertion':jwt}:{})},...(body!==undefined?{body:JSON.stringify(body)}:{})});
-  const observed=await observeRequest(()=>dispatch(request,'203.0.113.42'));
+  const observed=await observeRequest(()=>dispatch(vercelRequest(request),'203.0.113.42'));
   if(options.flush!==false&&observed.observation)await flushObservation(observed.observation);
   return {response:observed.result,observation:observed.observation,request};
 }
@@ -145,11 +146,31 @@ try{
   try{equal((await call('auth/login','POST',undefined,{login:'employee-test',password:'TestOnly!Monitoring123'},{flush:false})).response.status,200);}
   finally{await run('ALTER TABLE activity_logs RENAME COLUMN test_only_security_context TO security_context');}
   equal((await one("SELECT security_context FROM activity_logs WHERE action='LOGIN' AND user_id=? ORDER BY id DESC LIMIT 1",employee.id)).security_context,null);
-  // Invalid filters consume quota even when the request transaction rolls back.
+  // Real PostgreSQL semantics: COMMIT of a swallowed SQL failure reports ROLLBACK.
+  // The wrapper must reject it and preserve the old quota, never report success.
+  const beforeAborted=await one('SELECT count FROM rate_limits WHERE key=?','monitoring-read:'+admin.id);
+  await assert.rejects(()=>transaction(async()=>{
+    await requestDatabase().query('UPDATE rate_limits SET count=count+1 WHERE key=$1',['monitoring-read:'+admin.id]);
+    try{await requestDatabase().query('SELECT 1/0');}catch(error:any){equal(error.code,'22012');}
+  }),(error:any)=>error.code==='25P02');checks++;
+  equal(await one('SELECT count FROM rate_limits WHERE key=?','monitoring-read:'+admin.id),beforeAborted);
+  equal((await one('SELECT 1 n')).n,1,'pool remains usable after aborted transaction');
+  // Exercise both Vercel runtime shapes through authentication and real SQL.
+  for(const resource of ['overview','events','alerts','rules']){
+    const selector='workspace/api/security-monitoring/'+resource;
+    equal((await call('/workspace/api/security-monitoring/'+resource+'?path='+selector,'GET',admin)).response.status,200);
+    equal((await call('/api/index?path='+selector,'GET',admin)).response.status,200);
+  }
+  const concurrentReads=await Promise.all(['overview','events','alerts','rules'].map(resource=>call('security-monitoring/'+resource,'GET',admin)));
+  equal(concurrentReads.map(result=>result.response.status),[200,200,200,200]);
+  // Invalid filters and denied requests consume the same durable quota.
   await run('UPDATE rate_limits SET count=119,rate_window=? WHERE key=?',Math.floor(Date.now()/900000),'monitoring-read:'+admin.id);
   equal((await call('security-monitoring/events?limit=101','GET',admin)).response.status,400);
   equal((await call('security-monitoring/events','GET',admin)).response.status,429);
   equal((await one('SELECT count FROM rate_limits WHERE key=?','monitoring-read:'+admin.id)).count,121);
+  await run('UPDATE rate_limits SET count=120,rate_window=? WHERE key=?',Math.floor(Date.now()/900000)-1,'monitoring-read:'+admin.id);
+  equal((await call('security-monitoring/rules','GET',admin)).response.status,200);
+  equal((await one('SELECT count FROM rate_limits WHERE key=?','monitoring-read:'+admin.id)).count,1,'new quota window resets the existing shared counter');
   await run('UPDATE rate_limits SET count=0 WHERE key=?','monitoring-read:'+admin.id);
   // Capture off keeps queries available; module off has an explicit error and old DB paths.
   process.env.SECURITY_MONITORING_CAPTURE_ENABLED='false';equal((await call('security-monitoring/overview','GET',admin)).response.status,200);

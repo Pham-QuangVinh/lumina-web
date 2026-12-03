@@ -35,6 +35,7 @@
     "tests/zero-trust-worker.ts",
     "tests/security-monitoring.ts",
     "tests/security-monitoring-unit.ts",
+    "tests/security-monitoring-runtime.ts",
     "tests/security-monitoring-ui.tsx",
     "tests/security-monitoring-performance.ts",
     "tests/security-monitoring-verification.ts",

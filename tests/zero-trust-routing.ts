@@ -27,6 +27,28 @@ for (const query of [
   'path=https://attacker.example', 'path=products%3Fpath=bootstrap', 'path=workspace/api/unknown',
   'path=workspace/api/users/1/extra', 'path=workspace%5Capi%5Cproducts'
 ]) { assert.throws(() => vercelRequest(incoming(query))); checks++; }
+for (const prefix of ['/api/', '/workspace/api/']) {
+  for (const resource of ['overview','events','alerts','rules']) {
+    const pathname = prefix + 'security-monitoring/' + resource;
+    const selector = pathname.startsWith('/workspace/') ? pathname.slice(1) : pathname.slice(5);
+    for (const base of [pathname, '/api/index']) {
+      const normalized = new URL(vercelRequest(new Request('https://shop.example' + base + '?path=' + selector + '&severity=HIGH&limit=10')).url);
+      assert.equal(normalized.pathname, pathname);
+      assert.equal(normalized.search, '?severity=HIGH&limit=10'); checks++;
+    }
+    const direct = new Request('https://shop.example' + pathname + '?severity=HIGH');
+    assert.equal(vercelRequest(direct), direct); checks++;
+    for (const query of ['path=', 'path=security-monitoring/overview', 'path=' + selector + '&path=' + selector, 'path=../bootstrap', 'path=workspace/api/../users', 'path=%252e%252e/users', 'path=//evil.test', 'path=https://evil.test', 'path=' + selector + '%3Fseverity=HIGH', 'path=' + selector + '%00']) {
+      const conflicting = resource === 'overview' && query === 'path=security-monitoring/overview' ? 'path=security-monitoring/rules' : query;
+      assert.throws(() => vercelRequest(new Request('https://shop.example' + pathname + '?' + conflicting))); checks++;
+    }
+    const duplicateFilter = new URL(vercelRequest(new Request('https://shop.example' + pathname + '?path=' + selector + '&severity=HIGH&severity=LOW')).url);
+    assert.deepEqual(duplicateFilter.searchParams.getAll('severity'), ['HIGH','LOW']); checks++;
+  }
+}
+for (const [pathname, selector] of [['/api/products','workspace/api/products'],['/workspace/api/products','products'],['/unrelated','products']]) {
+  assert.throws(() => vercelRequest(new Request('https://shop.example' + pathname + '?path=' + selector))); checks++;
+}
 assert.equal(isWorkspacePath('/workspace-evil'), false); checks++;
 assert.equal(isWorkspacePath('/workspace/products'), true); checks++;
 assert.equal(canonicalApiPath('/workspace-other/api/products'), '/workspace-other/api/products'); checks++;
