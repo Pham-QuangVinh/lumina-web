@@ -1,5 +1,6 @@
 import { AppError, hasPermission, audit } from '../middleware/security.js';
 import * as media from '../models/mediaModel.js';
+import { securityError } from '../middleware/security.js';
 
 export async function recordUpload(req: Request, user: any, url: string) {
   await media.insertUpload(url,user.id);
@@ -13,5 +14,5 @@ export async function assertMediaAccess(user: any, url: string) {
   if (hasPermission(user,'product.view') && await media.productImage(url,user.role)) return;
   if (hasPermission(user,'employee.view') && await media.employeeAvatar(url)) return;
   if (hasPermission(user,'user.manage') && await media.userAvatar(url)) return;
-  throw new AppError(404, 'Không tìm thấy tệp.');
+  throw securityError(new AppError(404, 'Không tìm thấy tệp.'),'RESOURCE_ACCESS_DENIED','ACCESS_OR_NOT_FOUND',{stage:'MEDIA'});
 }

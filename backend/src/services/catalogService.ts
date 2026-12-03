@@ -5,6 +5,7 @@ import { assertMediaAccess } from './mediaService.js';
 import { z } from 'zod';
 import { parse, entityData, password } from './validation.js';
 import { AppError, authorize, one, all, run, db, stmt, hashPassword, audit } from '../middleware/security.js';
+import { readMonitoringConfig } from '../config/securityMonitoring.js';
 export const viewPermission: Record<string, string> = { products: 'product.view', categories: 'category.view', suppliers: 'supplier.view', customers: 'customer.view', employees: 'employee.view', users: 'user.manage', notifications: 'notification.view' };
 const managePermission: Record<string, string> = { categories: 'category.manage', suppliers: 'supplier.manage', customers: 'customer.manage', employees: 'employee.manage', users: 'user.manage', notifications: 'notification.manage' };
 export async function listEntity(entity: Entity, user: any) { authorize(user, viewPermission[entity]); if (entity === 'users')
@@ -33,6 +34,7 @@ export async function mutateEntity(req: Request, entity: Entity, id: number | un
         throw new AppError(400, 'Vui lòng chỉ định bản ghi cần thay đổi.');
     if (id && !await catalogModel.mutateEntityQuery1(entity, id))
         throw new AppError(404, 'Không tìm thấy dữ liệu.');
+    const beforeUser = entity === 'users' && id && readMonitoringConfig().capture ? await one('SELECT u.status,r.name role FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE u.id=?',id) : null;
     if (method === 'DELETE') {
         if (entity === 'users') {
             if (id === user.id)
@@ -44,7 +46,7 @@ export async function mutateEntity(req: Request, entity: Entity, id: number | un
             await catalogModel.mutateEntityQuery2(entity, 'Inactive', id);
         else
             await catalogModel.mutateEntityQuery4(entity, id);
-        await audit(req, user.id, 'DELETE_' + entity.toUpperCase(), entity + ':' + id);
+        await audit(req, user.id, 'DELETE_' + entity.toUpperCase(), entity + ':' + id,entity==='users'?{targetUserId:id}:{});
         return { ok: true };
     }
     let role;
@@ -78,9 +80,9 @@ export async function mutateEntity(req: Request, entity: Entity, id: number | un
     if (entity === 'users') {
         await db().batch([catalogModel.mutateEntityQuery7(recordId), catalogModel.mutateEntityQuery8(recordId, role), catalogModel.mutateEntityQuery9(recordId)]);
         await db().batch([authModel.authQuery12(recordId!)]);
-        await audit(req, user.id, 'CHANGE_ROLE', 'users:' + recordId + ' → ' + role);
+        await audit(req, user.id, 'CHANGE_ROLE', 'users:' + recordId + ' → ' + role, {targetUserId:recordId,...(beforeUser?{oldRole:beforeUser.role,newRole:role}:{})});
     }
-    await audit(req, user.id, (id ? 'UPDATE_' : 'CREATE_') + entity.toUpperCase(), entity + ':' + recordId);
+    await audit(req, user.id, (id ? 'UPDATE_' : 'CREATE_') + entity.toUpperCase(), entity + ':' + recordId, entity==='users'?{targetUserId:recordId,assignedRole:role,...(beforeUser?{oldStatus:beforeUser.status,newStatus:clean.status}:{})}:{});
     return { id: recordId, ok: true };
 }
 export async function variants(req: Request, id: number, user: any, data: any) { authorize(user, 'product.edit'); if (!await catalogModel.variantsQuery1(id))

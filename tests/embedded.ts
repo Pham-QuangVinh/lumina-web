@@ -3,16 +3,20 @@ import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 const mode=process.argv[2];
 if(!mode) {
   for(const test of ['integration','checkout','accounts','security','owasp','owasp-registration','production','role','zero-trust']) {
-    const code=await new Promise<number>(resolve=>{const child=spawn(process.execPath,['--import','tsx','tests/embedded.ts',test],{stdio:'inherit',env:process.env});child.on('exit',code=>resolve(code || 0));child.on('error',()=>resolve(1));});
+    const code=await new Promise<number>(resolve=>{const child=spawn(process.execPath,['--import','tsx','tests/embedded.ts',test],{stdio:'inherit',env:process.env,windowsHide:true});child.on('exit',code=>resolve(code ?? 1));child.on('error',()=>resolve(1));});
     if(code){process.exitCode=code;break;}
   }
 } else {
   process.env.DOTENV_CONFIG_PATH='.lumina-test-env-'+process.pid;
+  assert.equal(existsSync(process.env.DOTENV_CONFIG_PATH),false,'Test dotenv path must not exist');
+  process.env.DATABASE_SCHEMA='lumina';delete process.env.DATABASE_CA_PEM;delete process.env.DATABASE_CA_FILE;
   process.env.DATABASE_SSL='false';process.env.SUPABASE_URL='';process.env.SUPABASE_STORAGE_KEY='';process.env.SMTP_HOST='';process.env.NODE_ENV='test';process.env.DEMO_MODE='false';
   process.env.ZERO_TRUST_ENABLED='false';delete process.env.VERCEL_ENV;
+  process.env.SECURITY_MONITORING_ENABLED='false';process.env.SECURITY_MONITORING_CAPTURE_ENABLED='false';delete process.env.SECURITY_MONITORING_HMAC_KEY;
   delete process.env.WORKER_ORIGIN;delete process.env.WORKER_PROXY_SECRET;
   delete process.env.CF_ACCESS_TEAM_DOMAIN;delete process.env.CF_ACCESS_AUD;
   const db=await PGlite.create();
@@ -28,6 +32,10 @@ if(!mode) {
     else if(mode==='owasp') await import('./owasp-verification');
     else if(mode==='owasp-registration') await import('./owasp-registration');
     else if(mode==='zero-trust') await import('./zero-trust-dispatch');
+    else if(mode==='security-monitoring') await import('./security-monitoring');
+    else if(mode==='security-monitoring-performance') await import('./security-monitoring-performance');
+    else if(mode==='security-monitoring-verification') await import('./security-monitoring-verification');
+    else if(mode==='security-monitoring-browser') await import('./security-monitoring-browser');
     else if(mode==='production') {
       process.env.NODE_ENV='production';process.env.DATABASE_SSL='true';process.env.APP_ORIGIN='https://lumina.test';process.env.SUPABASE_URL='https://example.supabase.co';process.env.SUPABASE_STORAGE_KEY='unused-test';
       process.env.ZERO_TRUST_ENABLED='true';process.env.CF_ACCESS_TEAM_DOMAIN='https://lumina-zt-lab.cloudflareaccess.com';process.env.CF_ACCESS_AUD='lumina-zero-trust-test-audience';

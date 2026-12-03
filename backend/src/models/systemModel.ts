@@ -10,7 +10,7 @@ export const handleQuery7 = (...args: any[]) => all('SELECT * FROM role_permissi
 export const handleQuery8 = (...args: any[]) => all('SELECT id,name FROM permissions', ...args);
 export const handleQuery9 = (...args: any[]) => stmt('DELETE FROM role_permissions WHERE role_id=?', ...args);
 export const handleQuery10 = (...args: any[]) => stmt('INSERT INTO role_permissions(role_id,permission_id) VALUES(?,?)', ...args);
-export const handleQuery11 = (...args: any[]) => all('SELECT l.*,u.username FROM activity_logs l LEFT JOIN users u ON u.id=l.user_id ORDER BY l.id DESC LIMIT 1000', ...args);
+export const handleQuery11 = (...args: any[]) => all('SELECT l.id,l.user_id,l.action,l.resource,l.ip,l.created_at,l.updated_at,u.username FROM activity_logs l LEFT JOIN users u ON u.id=l.user_id ORDER BY l.id DESC LIMIT 1000', ...args);
 export const handleQuery12 = (part0: any, part1: any, ...args: any[]) => all(`SELECT id,name FROM ${part0} WHERE name LIKE ? ${part1} LIMIT 5`, ...args);
 export const handleQuery13 = (...args: any[]) => all('SELECT id,code name FROM orders WHERE code LIKE ? LIMIT 5', ...args);
 

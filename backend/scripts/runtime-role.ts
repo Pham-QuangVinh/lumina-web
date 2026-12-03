@@ -29,6 +29,19 @@ try {
       await run(`DROP POLICY IF EXISTS server_only ON ${target}`);
       await run(`CREATE POLICY server_only ON ${target} TO ${role} USING (true) WITH CHECK (true)`);
     }
+    // Keep these restrictions AFTER the blanket grant, including on repeated db:role runs.
+    if (tables.some(({tablename})=>tablename==='security_events')) {
+      for (const table of ['security_events','security_alerts','security_alert_history']) {
+        await run(`REVOKE ALL ON "${config.schema}"."${table}" FROM ${role}`);
+        await run(`GRANT SELECT,INSERT ON "${config.schema}"."${table}" TO ${role}`);
+      }
+      const columns=await all("SELECT column_name FROM information_schema.columns WHERE table_schema=? AND table_name='security_alerts'",config.schema);
+      if(columns.some(({column_name})=>!/^[a-z_]+$/.test(column_name)))throw new Error('Unexpected column');
+      await run(`REVOKE UPDATE(${columns.map(({column_name})=>'"'+column_name+'"').join(',')}) ON "${config.schema}".security_alerts FROM ${role}`);
+      await run(`GRANT UPDATE(updated_at,last_matched_at,latest_window_count,last_event_key,evidence_start,evidence_end,sample_event_keys,status,status_version,last_reviewed_by,closed_at,resolution_code) ON "${config.schema}".security_alerts TO ${role}`);
+      await run(`REVOKE ALL ON "${config.schema}".security_event_feed FROM ${role}`);
+      await run(`GRANT SELECT ON "${config.schema}".security_event_feed TO ${role}`);
+    }
   },true);
   console.log('Runtime role ready. Set Vercel DATABASE_URL username to lumina_app.<project-ref> and use its password.');
 } catch(error:any) {console.error('Runtime role setup failed',{name:error.name,code:error.code});process.exitCode=1;}

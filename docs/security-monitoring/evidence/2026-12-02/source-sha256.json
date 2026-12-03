@@ -1,0 +1,54 @@
+[
+  {
+    "file": "database/migrations/005_security_monitoring.sql",
+    "sha256": "f12b4bddaed203d6e7d9e9c9ea61844928bdc8b9145fec4e207c81a20b2b7e4b"
+  },
+  {
+    "file": "shared/securityMonitoring.ts",
+    "sha256": "b49ac8725de6128a378dc95c94f4a86aec93e8f1dedf8688922f19adfce784bd"
+  },
+  {
+    "file": "backend/src/services/securityAlertService.ts",
+    "sha256": "eb52b563195f3d9a942978870d8fe037c4eab11189b95b2a7cf029b9c6adce57"
+  },
+  {
+    "file": "backend/src/services/securityMonitoringService.ts",
+    "sha256": "e980f38ba2242ceac512c8e1ae113f42edec79d3177db80550643afdc0c2965b"
+  },
+  {
+    "file": "backend/src/controllers/securityMonitoringController.ts",
+    "sha256": "76b5af35eb9b37dc391637ef9de7ef086710dd47510bf6170ca0bbbb7188f724"
+  },
+  {
+    "file": "backend/src/models/database.ts",
+    "sha256": "f888e71630d3b384d4f8d0c508e19e8dd48189b0314ea53c346693c759ff8c46"
+  },
+  {
+    "file": "tests/security-monitoring-unit.ts",
+    "sha256": "4e10c0e97d638b304d4283a80aea94711321bb77a2c9783dce1d701679fcec6f"
+  },
+  {
+    "file": "tests/security-monitoring-ui.tsx",
+    "sha256": "6b3354d096aab8aef3bc81fb88a87fb347895660ef715e14715987aeeeec8d65"
+  },
+  {
+    "file": "tests/security-monitoring-migration.ts",
+    "sha256": "3dc46b862413d1dc8b2e77aa7896524e3b64dd1ca2bf3a67e7bca13e266a3976"
+  },
+  {
+    "file": "tests/security-monitoring-verification.ts",
+    "sha256": "3af80a4d799ba4044b9bc09598e7445f6c1df5ec61021d2e1b0e5571015b6cbd"
+  },
+  {
+    "file": "tests/security-monitoring-browser.ts",
+    "sha256": "aa876b2b4081ab5f80d6dfd12f007f78fd350c2d2e7bb05c1bd307f5295a02da"
+  },
+  {
+    "file": "tests/security-monitoring-performance.ts",
+    "sha256": "909efb43e68a83433e555b8d712433b9a08ff3cd795edd57b914b572bc6046b3"
+  },
+  {
+    "file": "scripts/security-monitoring-evidence.mjs",
+    "sha256": "bfff53fffc836b64762ea5061a80bcf112ac3cd075f67ca9f6ad454aa922afcb"
+  }
+]

@@ -3,6 +3,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { readFileSync } from 'node:fs';
 import { config } from '../config/runtime.js';
 import { apiPath } from '../config/apiPath.js';
+import { markObservationCommitted } from '../middleware/securityObservation.js';
 // Counts, monetary values and epoch milliseconds fit the application's limits.
 types.setTypeParser(20, Number);
 types.setTypeParser(1700, Number);
@@ -14,6 +15,12 @@ for(const key of ['sslmode','ssl','sslrootcert','sslcert','sslkey'])connectionUr
 export const pool = new Pool({connectionString:connectionUrl.href,ssl,max:Number(process.env.DATABASE_POOL_MAX || 2),connectionTimeoutMillis:10000,idleTimeoutMillis:10000,allowExitOnIdle:true});
 pool.on('error', error => console.error('PostgreSQL pool error', {code:(error as any).code}));
 const context = new AsyncLocalStorage<PoolClient>();
+export function currentDatabaseClient() { return context.getStore(); }
+export function requestDatabase() {
+  const client = context.getStore();
+  if (!client) throw new Error('A request transaction is required');
+  return client;
+}
 type Statement = {sql:string,args:any[]};
 const idTables = new Set(['activity_logs','categories','customers','employees','inventory','inventory_transactions','notifications','order_items','orders','product_variants','products','suppliers','users']);
 // Parameter conversion is quote-aware; data always remains bound parameters.
@@ -81,11 +88,14 @@ export async function requestTransaction(req:Request, fn:()=>Promise<Response>) 
   }
 
   try {
-    return await transaction(async()=> {
+    const result = await transaction(async()=> {
       const response=await fn();
-      if(response.status>=400 && !(path[0]==='auth' && path[1]==='login' && [401,403,429].includes(response.status)))throw response;
+      // Monitoring isolates its action writes in a controller savepoint, retaining only quota on failure.
+      if(response.status>=400 && path[0]!=='security-monitoring' && !(path[0]==='auth' && path[1]==='login' && [401,403,429].includes(response.status)))throw response;
       return response;
-    },!['GET','HEAD'].includes(req.method));
-  } catch(error) {if(error instanceof Response)return error;throw error;}
+    },path[0] !== 'security-monitoring' && !['GET','HEAD'].includes(req.method));
+    markObservationCommitted(true);
+    return result;
+  } catch(error) {markObservationCommitted(false);if(error instanceof Response)return error;throw error;}
 }
 

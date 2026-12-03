@@ -1,5 +1,6 @@
 
 import { apiPath } from './apiPath.js';
+import { monitoringRoutePermission } from '../../../shared/securityMonitoring.js';
 
 export type ZeroTrustScope =
   | 'PUBLIC'
@@ -58,6 +59,7 @@ export function classifyZeroTrustRequest(
   }
 
   const [resource, id, action] = parts;
+  if (resource === 'security-monitoring') return monitoringRoutePermission(method, parts) ? policy('SENSITIVE') : policy('REVIEW');
   if (id && ['products', 'categories', 'suppliers', 'customers', 'employees', 'users', 'notifications', 'orders', 'my-orders'].includes(resource) &&
       (!/^[1-9][0-9]*$/.test(id) || !Number.isSafeInteger(Number(id)) || Number(id) > 2147483647)) return policy('REVIEW');
 
@@ -332,6 +334,7 @@ export function requiredApiPermission(method: string, pathname: string): string 
   if (!parts) return;
   const [resource, id, action] = parts;
   const read = method === 'GET';
+  if (resource === 'security-monitoring') return monitoringRoutePermission(method, parts);
   if (resource === 'products') return read ? 'product.view' : 'product.' + (method === 'DELETE' ? 'delete' : id ? 'edit' : 'create');
   if (resource === 'inventory') return read ? 'inventory.view' : 'inventory.edit';
   if (resource === 'orders') return read ? 'order.view' : method === 'POST' ? 'order.create' : 'order.edit';

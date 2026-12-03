@@ -8,6 +8,8 @@ import { dispatch } from './app.js';
 import { pool, requestTransaction } from './models/database.js';
 import { migrate } from './models/migrate.js';
 import { initialize } from './services/initializeService.js';
+import { observeRequest } from './middleware/securityObservation.js';
+import { drainMonitoring, scheduleObservation } from './services/securityMonitoringLifecycle.js';
 const dist=path.resolve('frontend/dist');
 const origin=new URL(config.origin);
 const mime:Record<string,string>={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2'};
@@ -61,7 +63,9 @@ export function createAppServer() {
         for await(const chunk of req) {size+=chunk.length;if(size>3*1024*1024){res.writeHead(413,{'Content-Type':'application/json'});res.end('{"error":"Tệp quá lớn."}');return;}chunks.push(chunk);}
         const url=requestUrl(req.url || '/',req.headers.host,req.socket.remoteAddress,config);
         const request=new Request(url,{method:req.method,headers:requestHeaders,...(!['GET','HEAD'].includes(req.method || '')?{body:Buffer.concat(chunks)}:{})});
-        const response=await dispatch(request,ip);
+        const observed=await observeRequest(()=>dispatch(request,ip));
+        const response=observed.result;
+        res.once('finish',()=>{ scheduleObservation(observed.observation); });
         res.statusCode=response.status;
         response.headers.forEach((value,key)=>res.setHeader(key,value));
         res.end(Buffer.from(await response.arrayBuffer()));return;
@@ -90,7 +94,7 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
     const server=createAppServer();
     server.listen(config.port,'0.0.0.0',()=>console.log('LUMINA ready at '+config.origin));
     for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=> {
-      server.close(async()=>{await pool.end();process.exit(0);});
+      server.close(async()=>{await drainMonitoring();await pool.end();process.exit(0);});
       setTimeout(()=>process.exit(1),10000).unref();
     });
   } catch(error:any){console.error('Startup failed:',error.message);await pool.end();process.exitCode=1;}

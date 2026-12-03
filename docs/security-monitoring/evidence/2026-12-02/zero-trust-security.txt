@@ -1,0 +1,1 @@
+RESULT: 15 offline IAP/session/RBAC/CSRF checks PASSED

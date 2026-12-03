@@ -1,0 +1,199 @@
+Applied migration 001_initial.sql
+Applied migration 002_customer_checkout.sql
+Applied migration 003_media_ownership.sql
+Applied migration 004_user_soft_delete.sql
+Applied migration 005_security_monitoring.sql
+Created initial admin; no demo records inserted.
+{"group":"F05 threshold, exact lower-bound, actor/target/NAT and legacy","checks":15,"status":"PASS"}
+{"group":"F06 twenty detector tasks, replay, deadline, cooldown","checks":10,"status":"PASS"}
+{"group":"F08 every allowed/forbidden status pair","checks":50,"status":"PASS"}
+API rejected {
+  requestId: 'c6c6892a-4cd1-451e-a784-596af6265863',
+  method: 'GET',
+  status: 403,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: '9598079a-d088-40f8-b4e8-e51809e0d82c',
+  method: 'GET',
+  status: 403,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: 'da659988-0d71-4b20-ab47-53a72ae8aba8',
+  method: 'GET',
+  status: 403,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: '5cb04138-ee46-41ed-ab9e-657b843aa32c',
+  method: 'GET',
+  status: 401,
+  resource: 'profile'
+}
+API rejected {
+  requestId: '278f07b6-7183-45bb-9cda-9ef87c9b3d7c',
+  method: 'GET',
+  status: 400,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: '71d4b13f-711b-4ba4-b74d-04c5bf104602',
+  method: 'GET',
+  status: 400,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: 'eaa386ca-5ac3-44cb-94ba-a653b80a12d8',
+  method: 'GET',
+  status: 400,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: 'a6733bc1-016e-473a-9eb1-145c9aba497f',
+  method: 'GET',
+  status: 400,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: 'd7c1c2b7-ce81-4865-89e8-843d8215e442',
+  method: 'GET',
+  status: 400,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: '70b8012a-9505-4b36-9b07-bab3c4ef0535',
+  method: 'POST',
+  status: 400,
+  resource: 'security-monitoring'
+}
+{"group":"ZT JWT classifications, session expiry, SQL injection, sensitive input","checks":20,"status":"PASS"}
+{"group":"F09 filters, alert pagination and out-of-range active alert","checks":9,"status":"PASS"}
+{"group":"F10 zero/exact5000/5001/2MiB export and DTO allowlist","checks":7,"status":"PASS"}
+API rejected {
+  requestId: 'ea527777-3a22-4820-a5c2-e5acd3fb100e',
+  method: 'GET',
+  status: 503,
+  resource: 'security-monitoring'
+}
+{"group":"F11 reconcile missing detector, row limit, resume and missing view","checks":11,"status":"PASS"}
+{"group":"DS03 runtime positive writes and immutable events/history/alert identity","checks":19,"status":"PASS"}
+API rejected {
+  requestId: '7cd1f6c7-e4e0-440b-92ef-bd15e96fbcd9',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+API rejected {
+  requestId: 'a4dfdde9-3b9c-4cab-b0d9-dac2dee899e6',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+{"group":"LC01 actual buffer overflow, drain and detector failure preserves events","checks":7,"status":"PASS"}
+API rejected {
+  requestId: '1744dbd5-8300-4f05-ac35-9c8119032845',
+  method: 'GET',
+  status: 401,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: '24ded61b-f14b-401b-9ff5-5b789f820034',
+  method: 'GET',
+  status: 401,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: '50270b4b-9569-428c-bdf0-2ede1865ac49',
+  method: 'GET',
+  status: 401,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: '67310b3b-1767-41cc-9489-1973dbf91354',
+  method: 'GET',
+  status: 401,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: '91398225-3c50-41f8-8399-5a0a7d1e499a',
+  method: 'POST',
+  status: 401,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: 'acdcd9dc-c738-457e-bbae-59ba28e8a287',
+  method: 'POST',
+  status: 401,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: 'c8e5d86f-1fa1-454c-be81-d086907d064f',
+  method: 'PUT',
+  status: 401,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: 'ab1ad8b5-b4ec-4f91-8231-1d2a44c93784',
+  method: 'GET',
+  status: 401,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: '4a5a77c8-3311-4bcd-88b2-f040331c15ea',
+  method: 'GET',
+  status: 401,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: 'f338227d-0b36-4a62-bb7d-cfbbb9a456df',
+  method: 'GET',
+  status: 401,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: '20369be3-7df3-4e79-af50-8ed824fa090e',
+  method: 'GET',
+  status: 401,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: '1b3cf682-3782-410e-bca0-b578c02eade7',
+  method: 'POST',
+  status: 401,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: 'a5fa1b1f-bb29-47e4-ab71-3b26d14bb19e',
+  method: 'POST',
+  status: 401,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: '85a398ff-a465-41a3-be91-0fff623b6eeb',
+  method: 'PUT',
+  status: 401,
+  resource: 'security-monitoring'
+}
+API rejected {
+  requestId: 'bec6d923-b99b-48f6-b908-a4bc7059e708',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+{"group":"RB01 anonymous matrix, LC01 Vercel waitUntil contract","checks":17,"status":"PASS"}
+API rejected {
+  requestId: 'acc90d2d-19ef-473a-b867-a167a4a33751',
+  method: 'GET',
+  status: 403,
+  resource: 'users'
+}
+{"group":"F04 unknown commit outcome retries identical IDs","checks":2,"status":"PASS"}
+API rejected {
+  requestId: 'ae5c1d92-e8eb-4e1d-99b7-3cb4dca39338',
+  method: 'GET',
+  status: 503,
+  resource: 'security-monitoring'
+}
+{"group":"OP02 feature off on schema without Monitoring names/context","checks":4,"status":"PASS"}
+{"suite":"Security Monitoring Stage4 verification","checks":174,"status":"PASS","scope":"TEST ONLY disposable PGlite; no real DB; serialized WASM transactions are not native multi-session proof"}

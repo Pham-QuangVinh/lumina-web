@@ -8,6 +8,7 @@ import { zeroTrustSession } from './models/zeroTrustModel.js';
 import type { JWTVerifyGetKey } from 'jose';
 import { canonicalApiPath, workspaceApiPrefix } from '../../shared/zeroTrust.js';
 import { workerProxyContext } from './config/workerProxy.js';
+import { bindObservation, finalizeObservation, observeActor, recordSecurityFact, setObservationIp } from './middleware/securityObservation.js';
 
 // Explicit dependencies let tests observe the actual dispatch boundary without
 // replacing the gate or reaching a remote JWKS endpoint.
@@ -20,6 +21,7 @@ export function createDispatcher(dependencies: {
   const handler = dependencies.handler ?? handle;
   return async function dispatch(request: Request, trustedIp: string) {
     const id = randomUUID();
+    bindObservation(request, id, trustedIp);
     const url = new URL(request.url);
     const workspace = url.pathname.startsWith(workspaceApiPrefix);
     url.pathname = canonicalApiPath(url.pathname);
@@ -28,6 +30,7 @@ export function createDispatcher(dependencies: {
     headers.delete('cf-connecting-ip');
     headers.set('x-lumina-client-ip', trustedIp);
     const finish = (response: Response) => {
+      finalizeObservation(response.status);
       for (const [key,value] of Object.entries({
         'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff',
         'X-Frame-Options':'DENY', 'Referrer-Policy':'no-referrer',
@@ -43,18 +46,18 @@ export function createDispatcher(dependencies: {
       return response;
     };
     const reply = (status:number, error:string, code?:string) => finish(new Response(JSON.stringify({error,code,requestId:id}), {status,headers:{'Content-Type':'application/json'}}));
-    if (config.production && url.origin !== new URL(config.origin).origin) return reply(403,'Tên miền chưa được cấu hình cho ứng dụng.');
+    if (config.production && url.origin !== new URL(config.origin).origin) { recordSecurityFact('REQUEST_SECURITY_REJECTED','ORIGIN_INVALID',{ stage:'ORIGIN' }); return reply(403,'Tên miền chưa được cấu hình cho ứng dụng.'); }
     try {
       const proxy = workerProxyContext(request, config.workerProxy);
       if (proxy) {
         const browser = new URL(proxy.origin);
         url.protocol = browser.protocol; url.host = browser.host; url.port = browser.port;
-        if (proxy.clientIp) headers.set('x-lumina-client-ip', proxy.clientIp);
+        if (proxy.clientIp) { headers.set('x-lumina-client-ip', proxy.clientIp); setObservationIp(proxy.clientIp); }
       }
-    } catch { return reply(403, 'Proxy chưa được xác thực.', 'PROXY_FORBIDDEN'); }
+    } catch { recordSecurityFact('PROXY_REJECTED','PROXY_INVALID',{stage:'PROXY'}); return reply(403, 'Proxy chưa được xác thực.', 'PROXY_FORBIDDEN'); }
     for (const name of ['x-lumina-proxy-origin','x-lumina-proxy-secret','x-lumina-proxy-client-ip']) headers.delete(name);
-    if (headers.get('sec-fetch-site') === 'cross-site') return reply(403,'Yêu cầu không hợp lệ.');
-    if (!['GET','HEAD','POST','PUT','DELETE'].includes(request.method)) return reply(405,'Phương thức không được hỗ trợ.');
+    if (headers.get('sec-fetch-site') === 'cross-site') { recordSecurityFact('REQUEST_SECURITY_REJECTED','ORIGIN_INVALID',{stage:'ORIGIN'}); return reply(403,'Yêu cầu không hợp lệ.'); }
+    if (!['GET','HEAD','POST','PUT','DELETE'].includes(request.method)) { recordSecurityFact('REQUEST_SECURITY_REJECTED','METHOD_INVALID',{stage:'METHOD'}); return reply(405,'Phương thức không được hỗ trợ.'); }
 
     try {
       // Resolve CONDITIONAL using a read-only session lookup, before BEGIN/throttle/body.
@@ -65,6 +68,11 @@ export function createDispatcher(dependencies: {
         config.zeroTrust,
         { resolveSession: () => zeroTrustSession(request), keyResolver: dependencies.keyResolver, workspace }
       );
+
+      if (!gate.allowed && gate.security) {
+        observeActor(gate.security.actor);
+        recordSecurityFact(gate.security.eventType,gate.security.reasonCode,{stage:'GATE'});
+      }
 
       return await executeAfterZeroTrustGate(gate, reply, async () => {
         let body: Uint8Array | undefined;
