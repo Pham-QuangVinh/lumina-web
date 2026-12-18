@@ -1,1 +1,0 @@
-RESULT: 19 offline frontend API/Access checks PASSED

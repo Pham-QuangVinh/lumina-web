@@ -1,1 +1,0 @@
-{"suite":"Security Monitoring migration upgrade 001-004 to005","status":"PASS","checks":18,"scope":"TEST ONLY in-process PGlite; pre-existing business/audit rows and pre-existing runtime/anon/authenticated roles"}
